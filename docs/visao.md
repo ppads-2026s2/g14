@@ -330,4 +330,15 @@ Organizador associa fotografias/evidências ao evento e gestores consultam indic
 
 # 9\. Observação sobre a evolução da primeira versão
 
-Esta segunda versão complementa a definição inicial sem substituir seus requisitos essenciais. As principais ampliações decorrentes da apresentação são: identificação explícita dos stakeholders da FCI; tratamento de eventos como estruturas que podem conter várias atividades; suporte a eventos presenciais e digitais; uso desejado de NFC/MIFARE para check-in; geração de certificados em PDF com mecanismo de verificação; registro de atividades complementares, APO e voluntariado; armazenamento de evidências fotográficas; dashboards e informações para relatórios de gestão; filtros e catálogo de atividades; informações de localização; e direcionamento para uma possível implantação real em 2027.
+Esta segunda versão complementa a definição inicial sem substituir seus requisitos essenciais. As principais ampliações decorrentes da apresentação são: 
+
+- identificação explícita dos stakeholders da FCI;
+- tratamento de eventos como estruturas que podem conter várias atividades;
+- suporte a eventos presenciais e digitais;
+- uso desejado de NFC/MIFARE para check-in;
+- geração de certificados em PDF com mecanismo de verificação;
+- registro de atividades complementares, APO e voluntariado;
+- armazenamento de evidências fotográficas;
+- dashboards e informações para relatórios de gestão;
+- filtros e catálogo de atividades; informações de localização;
+- direcionamento para uma possível implantação real em 2027.
