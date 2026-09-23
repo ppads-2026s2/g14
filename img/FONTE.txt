@@ -1,0 +1,8 @@
+mapa-campus.jpg           recorte do desenho do campus (sem os painéis de legenda)
+mapa-campus-completo.jpg  mapa oficial completo, com a relação de prédios e portarias
+
+Fonte: Universidade Presbiteriana Mackenzie — "Mapa Campus Higienópolis"
+https://www.mackenzie.br/fileadmin/ARQUIVOS/Public/top/atendimento/central-informacoes/mapa_campus_higienopolis.pdf
+Página oficial: https://www.mackenzie.br/universidade/sao-paulo-higienopolis/mapa-do-campus
+
+Uso restrito a este protótipo acadêmico da própria FCI/Mackenzie.
