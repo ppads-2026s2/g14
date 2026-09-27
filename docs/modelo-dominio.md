@@ -10,8 +10,8 @@ As entidades de negócios primárias e seus dados intrínsecos são delineados a
 
 | Classe Conceitual | Descrição da Classe | Atributos Mapeados |
 | :--- | :--- | :--- |
-| **Usuário** | Representa qualquer pessoa autenticada na plataforma da universidade. | `identificacaoInstitucional`, `nome`, `email`, `perfil` (Papel: Admin, Participante, etc.) |
-| **Local** | Espaço alocável para a execução de eventos (podendo ser físico ou sala digital). | `nomeIdentificador`, `capacidadeMaxima`, `localizacaoFisica`, `tipoLocal` (Físico/Digital), `statusDisponibilidade` |
+| **Usuário** | Representa qualquer pessoa autenticada na plataforma da universidade. | `registroAcademico`, `nome`, `email`, `perfil` (Papel: Admin, Participante, etc.) |
+| **Local** | Espaço alocável para a execução de eventos (podendo ser físico ou sala digital). | `nomeIdentificador`, `capacidadeMaxima`, `localizacaoFisica`, `modalidade` (Físico/Digital), `statusDisponibilidade` |
 | **BloqueioLocal** | Registro de indisponibilidade programada de um local. | `dataInicio`, `dataFim`, `motivoOpcional` |
 | **Evento Principal** | Agrupador macro que pode conter diversas sessões (Atividades). | `titulo`, `descricao`, `status` (Aberto, Lotado, Encerrado, Realizado, Cancelado) |
 | **Atividade** | Sessão individual, palestra ou oficina que efetivamente consome capacidade e horário. | `data`, `horarioInicio`, `horarioFim`, `modalidade`, `vagasOferecidas`, `tipoAtividade` |
