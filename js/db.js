@@ -1385,6 +1385,22 @@ const DB = (function () {
                     : fmtDataHora(ini) + ' → ' + fmtDataHora(fim);
   }
 
+  async function sincronizarSupabase() {
+     const { data, error } = await supabaseClient
+       .from('usuario')
+       .select('id, nome, email, perfil')
+       .limit(10);
+      
+     if (error) {
+       console.error('Erro ao sincronizar usuários:', error);
+       return { ok: false, error };
+     }
+
+     console.log('Usuários vindos do Supabase:', data);
+   
+     return { ok: true, data };
+  } 
+   
   return {
     HOJE, agora, definirRelogio, janelaCheckin, JANELA_ANTES, JANELA_DEPOIS,
     autenticar, perfilValido, SENHA_DEMO,
@@ -1409,7 +1425,7 @@ const DB = (function () {
     registrosAC, totalHorasAC,
     salvarLocal, bloquearLocal, editarBloqueio, removerBloqueio, salvarEvento, salvarAtividade,
     mudarStatusAtividade, salvarVoluntario, removerVoluntario, salvarEvidencia, removerEvidencia,
-    indicadores,
+    indicadores, sincronizarSupabase,
     fmtData, fmtDataCurta, fmtHora, fmtDataHora, fmtPeriodo, fmtDiaSemana
   };
 })();
