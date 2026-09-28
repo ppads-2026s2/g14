@@ -84,6 +84,9 @@ t('exibe a data calendário do evento sem deslocamento por fuso horário',
   UI.dataCalendario && UI.dataCalendario('2026-10-05T03:00:00.000Z') === '05 out 2026');
 t('preserva o instante ao preparar timestamp para input datetime-local',
   new Date(UI.paraInput('2026-10-10T17:00:00.000Z')).toISOString() === '2026-10-10T17:00:00.000Z');
+t('preserva data e hora locais em instante UTC anterior à meia-noite local',
+  UI.paraInput('2026-10-10T01:00:00.000Z') === '2026-10-09T22:00' &&
+  UI.deInputDataHora(UI.paraInput('2026-10-10T01:00:00.000Z')) === '2026-10-10T01:00:00.000Z');
 t('converte datetime-local de volta para timestamp UTC sem deslocar o instante',
   UI.deInputDataHora && UI.deInputDataHora(UI.paraInput('2026-10-10T17:00:00.000Z')) === '2026-10-10T17:00:00.000Z');
 
