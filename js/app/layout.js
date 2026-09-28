@@ -1,0 +1,89 @@
+/* ============================================================
+   layout.js — Layout com barra lateral, cabeçalho e ligação da navegação
+   ============================================================ */
+
+/* ============================================================
+   Layout com barra lateral
+   ============================================================ */
+function layout(conteudo, v) {
+  const u = App.usuario;
+  const atual = location.hash || '#/catalogo';
+  const naoLidos = DB.avisosNaoLidos(u.id).length;
+  const pendPresenca = App.pendenciasDePresenca().length;
+
+  let nav = '';
+  App.menu().forEach(gp => {
+    nav += '<div class="nav-group"><span>' + UI.esc(gp.g) + '</span>';
+    gp.itens.forEach(it => {
+      const ativo = atual === it.r || atual.indexOf(it.r) === 0;
+      let contagem = '';
+      if (it.r === '#/avisos' && naoLidos) contagem = '<span class="count alerta">' + naoLidos + '</span>';
+      if (it.r === '#/minhas') {
+        const n = DB.inscricoesDoUsuario(u.id).filter(i => i.status === 'confirmada').length;
+        if (n) contagem = '<span class="count' + (pendPresenca ? ' alerta' : '') + '">' + n + '</span>';
+      }
+      if (it.r === '#/admin/checkin' && App.pode('presencas')) {
+        const p = DB.state().presencas.filter(x => !x.validada).length;
+        if (p) contagem = '<span class="count alerta">' + p + '</span>';
+      }
+      nav += '<a href="' + it.r + '" class="' + (ativo ? 'active' : '') + '"><span class="ico">' + it.ic + '</span>' +
+        UI.esc(it.t) + contagem + '</a>';
+    });
+    nav += '</div>';
+  });
+
+  const perfilRotulo = { professor: 'Administrador / Gestor', organizador: 'Organizador / Equipe de apoio',
+                         aluno: 'Aluno(a) — participante' }[u.perfil];
+  const simulado = !!DB.state().relogio;
+
+  return '<div class="app">' +
+    '<aside class="sidebar no-print">' +
+      '<div class="brand"><div class="mark"><div class="logo">FCI</div>' +
+        '<div><div class="t1">Eventos &amp; Auditórios</div><div class="t2">Faculdade de Computação e Informática</div></div></div></div>' +
+      '<nav class="nav">' + nav +
+        '<div class="nav-group"><span>Protótipo</span>' +
+        '<a href="#" id="btnReset"><span class="ico">↺</span>Restaurar demonstração</a></div>' +
+      '</nav>' +
+      '<div class="session"><div class="who"><div class="avatar">' + UI.iniciais(u.nome) + '</div>' +
+        '<div><div class="nm">' + UI.esc(u.nome) + '</div><div class="rl">' + UI.esc(perfilRotulo) + '</div></div></div>' +
+        '<button id="btnSair">Trocar de perfil</button></div>' +
+    '</aside>' +
+    '<div class="main">' +
+      '<header class="topbar no-print">' +
+        '<div><div class="crumb">' + UI.esc(v.crumb || '') + '</div><h1>' + UI.esc(v.titulo || '') + '</h1></div>' +
+        '<div class="actions">' +
+          '<button class="relogio ' + (simulado ? 'simulado' : '') + '" id="btnRelogio" title="Simular outro horário">' +
+            '<span>🕐</span><span class="pt" id="relogioTxt">' + UI.esc(textoRelogio()) + '</span>' +
+            (simulado ? '<span class="badge warn" style="padding:0 6px">simulado</span>' : '') + '</button>' +
+          (v.acoes || '') +
+        '</div>' +
+      '</header>' +
+      '<div class="content" id="conteudo">' +
+        (v.sub ? '<p class="muted" style="margin:-6px 0 20px;max-width:72ch;font-size:13px">' + UI.esc(v.sub) + '</p>' : '') +
+        conteudo +
+      '</div>' +
+    '</div></div>';
+}
+
+function ligarNavegacao(raiz) {
+  raiz.querySelectorAll('[data-ir]').forEach(el => {
+    el.onclick = (e) => { if (e.target.closest('a,button')) return; App.ir(el.dataset.ir); };
+  });
+  const sair = document.getElementById('btnSair');
+  if (sair) sair.onclick = () => App.sair();
+  const rel = document.getElementById('btnRelogio');
+  if (rel) rel.onclick = () => modalRelogio();
+  const reset = document.getElementById('btnReset');
+  if (reset) reset.onclick = (e) => {
+    e.preventDefault();
+    UI.confirmar('Restaurar dados de demonstração',
+      'As alterações feitas neste navegador serão descartadas e a base de exemplo volta ao estado inicial.',
+      () => {
+        const id = App.usuario.id; DB.reset();
+        App.usuario = DB.usuario(id) || null;
+        DB.state().sessaoId = App.usuario ? id : null; DB.save();
+        App.alertaDispensado = {};
+        UI.toast('Dados restaurados.', 'ok'); App.render();
+      }, 'Restaurar', true);
+  };
+}

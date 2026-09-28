@@ -8,7 +8,7 @@ var document={addEventListener:function(){},querySelector:function(){return null
   getElementById:function(){return null},createElement:function(){return{querySelector:function(){return null},
   querySelectorAll:function(){return[]},appendChild:function(){},addEventListener:function(){},style:{},classList:{add:function(){}}}},
   body:{appendChild:function(){}}};
-load('js/db.js');load('js/ui.js');load('js/views-participante.js');load('js/views-admin.js');load('js/app.js');
+load('testes/_carregar.js'); carregarAplicacao();
 DB.load();
 var ok=0,err=0;
 function t(n,c,x){ if(c){ok++;print('  ✓ '+n);} else {err++;print('  ✗ '+n+(x?' → '+x:''));} }

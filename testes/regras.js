@@ -1,7 +1,7 @@
 /* Testes das regras de negócio — rodar com JavaScriptCore:
    jsc testes/regras.js   (a partir da raiz do projeto) */
 var _s={}; var localStorage={getItem:k=>(k in _s?_s[k]:null),setItem:(k,v)=>{_s[k]=String(v)}};
-load('js/db.js'); DB.load();
+load('testes/_carregar.js'); carregarDominio(); DB.load();
 DB.definirRelogio('2026-08-24T09:00');
 var ok=0,fail=0;
 function t(n,c,x){ if(c){ok++;print('  ✓ '+n);} else {fail++;print('  ✗ '+n+(x?' → '+x:''));} }

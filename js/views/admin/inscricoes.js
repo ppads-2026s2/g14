@@ -1,0 +1,155 @@
+/* ============================================================
+   F06/F07 — Inscrições de uma atividade e fila de espera
+   ============================================================ */
+/* ============================================================
+   Gestão de inscrições de uma atividade (F06/F07 lado organizador)
+   ============================================================ */
+Views.admin_inscricoes = function (params) {
+  const a = DB.atividade(params.id);
+  if (!a) return { titulo: 'Atividade', html: () => UI.vazio('❓', 'Atividade não encontrada') };
+  return {
+    titulo: a.titulo,
+    crumb: 'Professor · Inscrições e presenças',
+    sub: DB.fmtPeriodo(a.inicio, a.fim) + ' · ' + UI.local(a),
+    acoes: '<button class="btn" id="comunicar">📣 Comunicar inscritos</button>' +
+           (App.pode('voluntarios') ? '<button class="btn" id="addVol">+ Inscrever voluntário</button>' : '') +
+           (App.pode('certificados') ? '<button class="btn btn-dark" id="emitir">Emitir certificados</button>' : ''),
+    html: function () {
+      const ins = DB.inscricoesDaAtividade(a.id);
+      const fila = DB.naFila(a.id);
+      const conf = ins.filter(i => i.status === 'confirmada' || i.status === 'concluida');
+      const pres = DB.presencasDaAtividade(a.id);
+      const pendentes = DB.presencasPendentes(a.id);
+      const reconf = ins.filter(i => i.reconfirmacaoPendente);
+
+      let h = '<div class="grid g4" style="margin-bottom:18px">' +
+        stat('Confirmados', conf.length, a.vagas === null ? 'sem limite de vagas' : 'de ' + a.vagas + ' vagas') +
+        stat('Fila de espera', fila.length, a.filaHabilitada ? 'fila habilitada' : 'fila desabilitada') +
+        stat('Presenças', pres.length, pendentes.length ? pendentes.length + ' aguardando sua validação' :
+             (conf.length ? Math.round(pres.length / conf.length * 100) + '% de comparecimento' : '')) +
+        stat('Certificados', DB.state().certificados.filter(c => c.atividadeId === a.id && !c.revogado).length) +
+        '</div>';
+
+      if (pendentes.length)
+        h += '<div class="alert warn"><span class="ic">!</span><div style="flex:1">' +
+          '<b>' + pendentes.length + ' presença(s) aguardam validação</b> — sem isso o certificado não sai.</div>' +
+          '<button class="btn btn-sm btn-dark" id="validarTodas">Validar todas</button></div>';
+
+      if (reconf.length)
+        h += UI.alerta('warn', '<b>' + reconf.length + ' inscrito(s)</b> ainda não reconfirmaram: ' +
+          reconf.map(i => E(DB.usuario(i.usuarioId).nome)).join(', ') + '.');
+
+      const j = DB.janelaCheckin(a);
+      h += '<div class="janela ' + (j.aberta ? 'aberta' : (j.encerrada ? 'fechada' : '')) + '" style="margin-bottom:18px">' +
+        '<span class="rel">' + (j.aberta ? '🔴' : (j.encerrada ? '🔒' : '🕐')) + '</span><div>' +
+        '<b>' + (j.aberta ? 'Confirmação de presença aberta agora' : (j.encerrada ? 'Confirmação de presença encerrada' : 'A confirmação de presença abre ' + DB.fmtData(j.abre) + ', às ' + DB.fmtHora(j.abre))) + '</b>' +
+        '<div class="txt-sub" style="color:inherit;opacity:.85">' + DB.fmtHora(j.abre) + ' às ' + DB.fmtHora(j.fecha) + '</div></div></div>';
+
+      h += '<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Inscritos</h2>' +
+        '<div class="sub">' + UI.badgeSituacao(DB.situacao(a)) + '</div></div>' +
+        '<div class="right"><button class="btn btn-sm" id="expCsv">Exportar CSV</button></div></div><div class="card-body tight">';
+      const ativos = ins.filter(i => i.status !== 'espera');
+      if (!ativos.length) h += UI.vazio('👥', 'Nenhuma inscrição ainda');
+      else {
+        h += '<div class="table-wrap"><table><thead><tr><th>Participante</th><th>RA</th>' +
+          '<th>Inscrição</th><th>Situação</th><th>Presença</th><th></th></tr></thead><tbody>';
+        ativos.forEach(i => {
+          const u = DB.usuario(i.usuarioId);
+          const p = pres.find(x => x.usuarioId === i.usuarioId);
+          h += '<tr class="' + (p && !p.validada ? 'pendente' : '') + '"><td style="font-weight:600">' + E(u.nome) +
+            (i.reconfirmacaoPendente ? ' <span class="badge warn">não reconfirmou</span>' : '') +
+            '<div class="sub">' + E(u.email) + '</div></td>' +
+            '<td class="mono">' + E(u.ra || '—') + '</td>' +
+            '<td class="nowrap sub">' + DB.fmtDataHora(i.criadaEm) + (i.promovidaEm ? '<div class="sub">promovido da fila</div>' : '') + '</td>' +
+            '<td>' + UI.badgeInscricao(i.status) + '</td>' +
+            '<td>' + (p
+              ? '<span class="badge ' + (p.validada ? 'ok' : 'warn') + '"><i class="dot"></i>' + DB.fmtHora(p.horario) + '</span>' +
+                '<div class="sub">' + (p.metodo === 'nfc' ? 'carteirinha' : p.metodo.toUpperCase()) +
+                ' · ' + (p.origem === 'aluno' ? 'pelo aluno' : 'pelo professor') +
+                (p.validada ? '' : ' · <b>a validar</b>') + '</div>'
+              : '<span class="muted">—</span>') + '</td>' +
+            '<td class="nowrap" style="text-align:right">' +
+              (p && !p.validada ? '<button class="btn btn-sm btn-primary" data-valpres="' + p.id + '">Validar</button> ' : '') +
+              (p ? '<button class="btn btn-sm" data-rmpres="' + p.id + '">Remover</button> '
+                 : '<button class="btn btn-sm" data-pres="' + i.usuarioId + '">Marcar presença</button> ') +
+              (i.status !== 'cancelada' && !p ? '<button class="btn btn-sm btn-danger" data-cnc="' + i.id + '">Cancelar</button>' : '') +
+            '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      }
+      h += '</div></div>';
+
+      h += '<div class="card"><div class="card-head"><h2>Fila de espera</h2></div><div class="card-body tight">';
+      if (!fila.length) h += UI.vazio('⏳', 'Fila vazia');
+      else {
+        h += '<div class="table-wrap"><table><thead><tr><th class="num">Posição</th><th>Participante</th><th>Entrou em</th><th></th></tr></thead><tbody>';
+        fila.forEach(i => {
+          const u = DB.usuario(i.usuarioId);
+          h += '<tr><td class="num"><span class="badge warn">' + i.posicao + 'º</span></td>' +
+            '<td style="font-weight:600">' + E(u.nome) + '<div class="sub">' + E(u.ra || u.email) + '</div></td>' +
+            '<td class="sub">' + DB.fmtDataHora(i.criadaEm) + '</td>' +
+            '<td style="text-align:right"><button class="btn btn-sm btn-dark" data-prom="' + i.id + '">Promover</button> ' +
+            '<button class="btn btn-sm btn-danger" data-cnc="' + i.id + '">Remover</button></td></tr>';
+        });
+        h += '</tbody></table></div>';
+      }
+      h += '</div></div>';
+      return h;
+    },
+    mount: function (root) {
+      UI.$$('[data-cnc]', root).forEach(b => b.onclick = () => {
+        const r = DB.cancelar(b.dataset.cnc, 'admin');
+        if (!r.ok) return UI.toast(r.msg, 'danger');
+        UI.toast('Inscrição cancelada.', 'ok', r.promovido ? DB.usuario(r.promovido.usuarioId).nome + ' promovido da fila.' : null);
+        App.render();
+      });
+      UI.$$('[data-prom]', root).forEach(b => b.onclick = () => {
+        const i = DB.state().inscricoes.find(x => x.id === b.dataset.prom);
+        const rest = DB.vagasRestantes(a);
+        if (rest !== null && rest <= 0) return UI.toast('Não há vagas livres para promover.', 'danger');
+        i.status = 'confirmada'; i.posicao = null; i.promovidaEm = DB.iso(new Date());
+        DB.reordenarFila(a.id); DB.save();
+        UI.toast(DB.usuario(i.usuarioId).nome + ' promovido para confirmado.', 'ok'); App.render();
+      });
+      UI.$$('[data-pres]', root).forEach(b => b.onclick = () => {
+        const u = DB.usuario(b.dataset.pres);
+        // o professor pode registrar manualmente mesmo fora da janela (operação de exceção)
+        const r = DB.checkin(a.id, u.ra || u.cracha, u.ra ? 'manual' : 'nfc', App.usuario.id,
+          { ignorarJanela: true, origem: 'operador' });
+        UI.toast(r.msg, r.ok ? 'ok' : 'danger'); App.render();
+      });
+      UI.$$('[data-valpres]', root).forEach(b => b.onclick = () => {
+        DB.validarPresenca(b.dataset.valpres, App.usuario.id);
+        UI.toast('Presença validada.', 'ok'); App.render();
+      });
+      if (UI.$('#validarTodas', root)) UI.$('#validarTodas', root).onclick = () => {
+        const n = DB.validarTodasPresencas(a.id, App.usuario.id);
+        UI.toast(n + ' presença(s) validada(s).', 'ok'); App.render();
+      };
+      if (UI.$('#comunicar')) UI.$('#comunicar').onclick = () => formComunicado(a);
+      UI.$$('[data-rmpres]', root).forEach(b => b.onclick = () => {
+        DB.removerPresenca(b.dataset.rmpres); UI.toast('Presença removida.', 'warn'); App.render();
+      });
+      if (UI.$('#emitir')) UI.$('#emitir').onclick = () => {
+        const r = DB.emitirCertificados(a.id);
+        if (r.erro) return UI.toast('Não foi possível emitir', 'danger', r.erro);
+        UI.toast(r.emitidos + ' certificado(s) emitido(s).', r.emitidos ? 'ok' : 'warn',
+          (r.jaExistiam ? r.jaExistiam + ' já existiam. ' : '') +
+          (r.pendentesValidacao ? r.pendentesValidacao + ' aguardam validação de presença. ' : '') +
+          (r.semPresenca ? r.semPresenca + ' sem presença .' : ''));
+        App.render();
+      };
+      if (UI.$('#addVol')) UI.$('#addVol').onclick = () =>
+        formVoluntario(null, { eventoId: a.eventoId, atividadeId: a.id });
+      if (UI.$('#expCsv')) UI.$('#expCsv').onclick = () => {
+        const linhas = [['Nome', 'RA', 'E-mail', 'Unidade', 'Situação', 'Inscrito em', 'Presença']];
+        DB.inscricoesDaAtividade(a.id).forEach(i => {
+          const u = DB.usuario(i.usuarioId);
+          const p = DB.state().presencas.find(x => x.atividadeId === a.id && x.usuarioId === i.usuarioId);
+          linhas.push([u.nome, u.ra || '', u.email, u.unidade, i.status, i.criadaEm, p ? p.horario : '']);
+        });
+        baixarCsv('inscritos-' + a.id + '.csv', linhas);
+      };
+    }
+  };
+};

@@ -6,7 +6,7 @@ var _el=function(){return {querySelector:function(){return null},querySelectorAl
   appendChild:function(){},addEventListener:function(){},classList:{add:function(){},toggle:function(){}},style:{}}};
 var document={addEventListener:function(){},querySelector:function(){return null},querySelectorAll:function(){return []},
   getElementById:function(){return null},createElement:_el,body:{appendChild:function(){}}};
-load('js/db.js');load('js/ui.js');load('js/views-participante.js');load('js/views-admin.js');load('js/app.js');
+load('testes/_carregar.js'); carregarAplicacao();
 DB.load(); DB.definirRelogio('2026-08-24T09:00');
 var ok=0,fail=0,us='';
 function t(n,c,x){ if(c){ok++;print('  ✓ '+n);} else {fail++;print('  ✗ '+n+(x?' → '+x:''));} }
