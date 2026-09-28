@@ -15,11 +15,63 @@
   <div id="root"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase.js"></script>
-  <script src="js/db.js"></script>  
-  <script src="js/ui.js"></script>
-  <script src="js/views-participante.js"></script>
-  <script src="js/views-admin.js"></script>
-  <script src="js/app.js"></script>
+
+  <!-- Infraestrutura (cliente Supabase) -->
+  <script src="js/infra/supabase-client.js"></script>
+
+  <!-- Núcleo, dados e regras de negócio — namespace DB (ordem importa) -->
+  <script src="js/core/namespace.js"></script>
+  <script src="js/core/util.js"></script>
+  <script src="js/core/formato.js"></script>
+  <script src="js/core/estado.js"></script>
+  <script src="js/core/relogio.js"></script>
+  <script src="js/data/seed.js"></script>
+  <script src="js/dominio/consultas.js"></script>
+  <script src="js/dominio/autenticacao.js"></script>
+  <script src="js/dominio/avisos.js"></script>
+  <script src="js/dominio/agenda.js"></script>
+  <script src="js/dominio/locais.js"></script>
+  <script src="js/dominio/inscricoes.js"></script>
+  <script src="js/dominio/presencas.js"></script>
+  <script src="js/dominio/certificados.js"></script>
+  <script src="js/dominio/ac.js"></script>
+  <script src="js/dominio/voluntariado.js"></script>
+  <script src="js/dominio/evidencias.js"></script>
+  <script src="js/dominio/eventos.js"></script>
+  <script src="js/dominio/indicadores.js"></script>
+  <script src="js/infra/sincronizacao.js"></script>
+
+  <!-- Interface: componentes, telas e aplicação (ordem importa) -->
+  <script src="js/ui/ui.js"></script>
+  <script src="js/ui/ajudantes.js"></script>
+  <script src="js/views/registro.js"></script>
+  <script src="js/views/participante/catalogo.js"></script>
+  <script src="js/views/participante/evento.js"></script>
+  <script src="js/views/participante/atividade.js"></script>
+  <script src="js/views/participante/minhas.js"></script>
+  <script src="js/views/participante/certificado.js"></script>
+  <script src="js/views/participante/presenca.js"></script>
+  <script src="js/views/participante/avisos.js"></script>
+  <script src="js/views/admin/locais.js"></script>
+  <script src="js/views/admin/agenda.js"></script>
+  <script src="js/views/admin/eventos.js"></script>
+  <script src="js/views/admin/form-evento.js"></script>
+  <script src="js/views/admin/inscricoes.js"></script>
+  <script src="js/views/admin/checkin.js"></script>
+  <script src="js/views/admin/certificados.js"></script>
+  <script src="js/views/admin/ac.js"></script>
+  <script src="js/views/admin/evidencias.js"></script>
+  <script src="js/views/admin/dashboard.js"></script>
+  <script src="js/views/admin/relatorios.js"></script>
+  <script src="js/app/app.js"></script>
+  <script src="js/app/permissoes.js"></script>
+  <script src="js/app/roteador.js"></script>
+  <script src="js/app/sessao.js"></script>
+  <script src="js/app/vigia-presenca.js"></script>
+  <script src="js/app/relogio.js"></script>
+  <script src="js/app/layout.js"></script>
+  <script src="js/app/tela-acesso.js"></script>
+  <script src="js/app/render.js"></script>
+  <script src="js/app/main.js"></script>
 </body>
 </html>
