@@ -4,7 +4,7 @@
 (function (DB) {
 
   /* ---------- utilidades ---------- */
-  const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const uid = (p) => p + '-' + crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
   const iso = (d) => new Date(d).toISOString().slice(0, 16);
   const clone = (o) => JSON.parse(JSON.stringify(o));
 

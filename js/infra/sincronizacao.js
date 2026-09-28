@@ -248,9 +248,50 @@
       if (error) throw new Error('Falha ao atualizar organizadores: ' + error.message);
     }
   }
+  /* ------------------------------------------------------------------
+     BASE DE COMPARAÇÃO (baseRemota)
+     É o que ESTE cliente sabe que está no banco: o que ele carregou + o que ele
+     mesmo gravou. Nunca é preenchida com um novo SELECT * depois de gravar.
+
+     Motivo: se a base fosse relida do banco, ela passaria a conter registros
+     criados/alterados por OUTRAS pessoas. Aí, na gravação seguinte:
+       - um registro alheio "ausente" do estado local seria EXCLUÍDO do banco;
+       - um registro alheio "diferente" do estado local seria SOBRESCRITO
+         com a versão antiga que este cliente ainda tem em memória.
+     Com a base própria, só é excluído o que este cliente removeu e só é
+     gravado o que este cliente alterou.
+     ------------------------------------------------------------------ */
+  function recorteDoEstado() {
+    // Cópia: a interface continua editando o estado enquanto as requisições
+    // estão em andamento; o que foi gravado precisa ser exatamente o que
+    // será registrado como "já salvo".
+    const s = DB.state();
+    return copia({
+      usuarios: s.usuarios || [], locais: s.locais || [],
+      eventos: s.eventos || [], atividades: s.atividades || []
+    });
+  }
+
+  function construirBase(estado, anterior, organizadores) {
+    const base = {};
+    ['usuario', 'local', 'evento', 'atividade', 'bloqueio_local'].forEach(tabela => {
+      const antigas = new Map((anterior[tabela] || []).map(r => [chave(r), r]));
+      base[tabela] = mapearTabelaParaSupabase(tabela, estado).map(linha => {
+        const anteriorLinha = antigas.get(linha.legacy_id);
+        return Object.assign({}, linha, {
+          id: ids[tabela].porLegado.get(linha.legacy_id),
+          // linhas antigas do banco podem ter legacy_id nulo: preserva isso
+          legacy_id: anteriorLinha ? anteriorLinha.legacy_id : linha.legacy_id
+        });
+      });
+    });
+    base.evento_organizador = copia(organizadores || []);
+    return base;
+  }
+
   async function persistirEstadoSupabase() {
     if (!ativa || !baseRemota) return;
-    const estado = DB.state();
+    const estado = recorteDoEstado();
     const antigas = baseRemota;
     const precisa = (tabela, linhas) => {
       const old = new Map(canon(antigas[tabela]).map(r => [chave(r), assinatura(tabela, r)]));
@@ -276,8 +317,9 @@
     }
     await gravarLinhas('atividade', precisa('atividade', linhasAtividades));
     await gravarLinhas('bloqueio_local', precisa('bloqueio_local', linhasBloqueios));
-    baseRemota = await buscarTudo();
-    registrarIds(baseRemota);
+
+    // Tudo gravado: a nova base é o instantâneo gravado (e não o banco inteiro).
+    baseRemota = construirBase(estado, antigas, linhasOrganizadores);
   }
 
   async function sincronizarSupabase() {
@@ -286,7 +328,7 @@
     registrarIds(remoto);
     const mapeado = mapearSupabaseParaLocal(remoto);
     Object.assign(estado, mapeado);
-    baseRemota = copia(remoto);
+    baseRemota = construirBase(copia(mapeado), remoto, remoto.evento_organizador);
     ativa = true;
     if (DB.marcarEstadoLegadoMigrado) DB.marcarEstadoLegadoMigrado();
     DB.save();

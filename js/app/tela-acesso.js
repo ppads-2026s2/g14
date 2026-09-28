@@ -33,7 +33,6 @@ function telaLogin() {
         '<li><span class="c">■</span> Presença pela carteirinha</li>' +
         '<li><span class="c">■</span> Certificados e horas de AC</li>' +
       '</ul>' +
-      '<p style="margin-top:32px;font-size:12.5px;color:#9aa1ab">Protótipo — os dados ficam só neste navegador.</p>' +
     '</div>' +
     '<div class="login-panel"><div class="inner">' +
       '<h1 style="margin-bottom:5px">Acessar o sistema</h1>' +
