@@ -102,8 +102,9 @@ Views.admin_locais = function () {
       UI.$$('[data-editar]', root).forEach(b => b.onclick = () => formLocal(DB.local(b.dataset.editar)));
       UI.$$('[data-toggle]', root).forEach(b => b.onclick = () => {
         const l = DB.local(b.dataset.toggle);
-        const aplicar = () => {
+        const aplicar = async () => {
           l.ativo = !l.ativo; DB.save();
+          if (!(await UI.persistirSupabase())) return;
           UI.toast('Local ' + (l.ativo ? 'reativado' : 'desativado') + '.', 'ok'); App.render();
         };
         const futuros = l.ativo ? DB.agendamentosFuturos(l.id) : [];
@@ -122,9 +123,10 @@ Views.admin_locais = function () {
         const l = DB.local(b.dataset.excluir);
         UI.confirmar('Excluir ' + E(l.nome),
           'O local nunca recebeu atividades. A exclusão não pode ser desfeita.',
-          () => {
+          async () => {
             const r = DB.removerLocal(l.id);
             if (r.erro) return UI.toast('Não foi possível excluir.', 'danger', r.erro);
+            if (!(await UI.persistirSupabase())) return;
             UI.toast('Local excluído.', 'ok', r.nome); App.render();
           }, 'Excluir local', true);
       });
@@ -183,11 +185,12 @@ function formLocal(l) {
       ['#lNome', '#lCap', '#lTipo'].forEach(s => { g(s).onchange = () => validar(); });
       g('#lNome').oninput = debounce(validar, 300);
 
-      g('#lSalvar').onclick = () => {
+      g('#lSalvar').onclick = async () => {
         const { dd, probs, avisos } = validar(true);
         if (probs.length) return UI.toast('Corrija o cadastro antes de salvar.', 'danger', probs[0].msg);
-        const gravar = () => {
+        const gravar = async () => {
           DB.salvarLocal(dd);
+          if (!(await UI.persistirSupabase())) return;
           UI.fecharModal(); UI.toast('Local salvo.', 'ok', dd.nome); App.render();
         };
         if (avisos.length) {
@@ -226,20 +229,23 @@ function formBloqueio(l, editando) {
            (alvo ? '<button class="btn" id="bCancelaEd">Cancelar edição</button>' : '') +
            '<button class="btn btn-primary" id="bAdd">' + (alvo ? 'Salvar alteração' : 'Registrar indisponibilidade') + '</button>',
     aoAbrir: ov => {
-      ov.querySelectorAll('[data-rmb]').forEach(b => b.onclick = () => {
-        DB.removerBloqueio(l.id, b.dataset.rmb); UI.fecharModal(); UI.toast('Indisponibilidade removida.', 'ok'); App.render();
+      ov.querySelectorAll('[data-rmb]').forEach(b => b.onclick = async () => {
+        DB.removerBloqueio(l.id, b.dataset.rmb);
+        if (!(await UI.persistirSupabase())) return;
+        UI.fecharModal(); UI.toast('Indisponibilidade removida.', 'ok'); App.render();
       });
       ov.querySelectorAll('[data-edb]').forEach(b => b.onclick = () => formBloqueio(l, b.dataset.edb));
       const bc = ov.querySelector('#bCancelaEd');
       if (bc) bc.onclick = () => formBloqueio(l);
-      ov.querySelector('#bAdd').onclick = () => {
+      ov.querySelector('#bAdd').onclick = async () => {
         const i = ov.querySelector('#bIni').value, f = ov.querySelector('#bFim').value;
         const m = ov.querySelector('#bMot').value.trim() || 'Indisponível';
         if (!i || !f) return UI.toast('Informe o período do bloqueio.', 'danger');
         if (new Date(f) <= new Date(i)) return UI.toast('O término deve ser posterior ao início.', 'danger');
-        const registrar = () => {
+        const registrar = async () => {
           if (alvo) DB.editarBloqueio(l.id, alvo.id, { inicio: i, fim: f, motivo: m });
           else DB.bloquearLocal(l.id, i, f, m);
+          if (!(await UI.persistirSupabase())) return;
           UI.fecharModal();
           UI.toast(alvo ? 'Indisponibilidade alterada.' : 'Indisponibilidade registrada.', 'ok');
           App.render();

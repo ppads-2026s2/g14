@@ -22,7 +22,7 @@ Views.admin_eventos = function () {
         h += '<div class="card" style="margin-bottom:18px"><div class="card-head">' +
           '<div style="width:5px;height:34px;border-radius:3px;background:' + ev.cor + '"></div>' +
           '<div><h2>' + E(ev.titulo) + '</h2><div class="sub">' + E(ev.sigla) + ' · ' +
-            DB.fmtData(ev.dataInicio) + ' a ' + DB.fmtData(ev.dataFim) + ' · ' +
+            UI.dataCalendario(ev.dataInicio) + ' a ' + UI.dataCalendario(ev.dataFim) + ' · ' +
             E({ presencial: 'presencial', hibrido: 'híbrido', remoto: 'remoto' }[ev.modalidade] || 'presencial') +
             (ev.voluntariadoHabilitado ? ' · aceita voluntários' : '') + ' · ' +
             'coordenação: ' + E(DB.usuario(ev.organizadorId)?.nome || '—') +
@@ -104,8 +104,9 @@ function menuAtividade(a) {
       '</div>',
     acoes: '<button class="btn" data-fechar>Fechar</button>',
     aoAbrir: ov => {
-      ov.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+      ov.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
         DB.mudarStatusAtividade(a.id, b.dataset.st);
+        if (!(await UI.persistirSupabase())) return;
         UI.fecharModal(); UI.toast('Atividade marcada como ' + b.dataset.st + '.', 'ok'); App.render();
       });
       ov.querySelector('[data-comunicar]').onclick = () => formComunicado(a);
@@ -114,8 +115,9 @@ function menuAtividade(a) {
       const bv = ov.querySelector('[data-addvol]');
       if (bv) bv.onclick = () => { UI.fecharModal(); formVoluntario(null, { eventoId: a.eventoId, atividadeId: a.id }); };
       const bl = ov.querySelector('[data-liberarlink]');
-      if (bl) bl.onclick = () => {
+      if (bl) bl.onclick = async () => {
         const n = DB.liberarLinkAgora(a.id);
+        if (!(await UI.persistirSupabase())) return;
         UI.fecharModal(); UI.toast('Link liberado.', 'ok', n + ' inscrito(s) avisado(s).'); App.render();
       };
     }
@@ -139,10 +141,11 @@ function formCancelamento(a) {
            '<button class="btn btn-primary" id="cxOk">Cancelar atividade e avisar</button>',
     aoAbrir: ov => {
       ov.querySelector('#cxRemarcar').onclick = () => { UI.fecharModal(); formAtividade(a); };
-      ov.querySelector('#cxOk').onclick = () => {
+      ov.querySelector('#cxOk').onclick = async () => {
         const motivo = ov.querySelector('#cxMotivo').value.trim();
         const r = DB.cancelarAtividade(a.id, motivo);
         if (r && r.erro) return UI.toast('Não foi possível cancelar', 'danger', r.erro);
+        if (!(await UI.persistirSupabase())) return;
         UI.fecharModal();
         UI.toast('Atividade cancelada.', 'warn', r + ' pessoa(s) avisada(s).');
         App.render();
@@ -166,9 +169,10 @@ function formCancelamentoEvento(ev) {
       '<div class="divider"></div>' +
       '<div class="field"><label>Motivo <span class="muted">(opcional)</span></label><textarea id="cvMotivo" placeholder="Ex.: greve de transporte na semana do evento."></textarea></div>',
     acoes: '<button class="btn" data-fechar>Voltar</button><button class="btn btn-primary" id="cvOk">Cancelar evento e avisar</button>',
-    aoAbrir: ov => ov.querySelector('#cvOk').onclick = () => {
+    aoAbrir: ov => ov.querySelector('#cvOk').onclick = async () => {
       const motivo = ov.querySelector('#cvMotivo').value.trim();
       const r = DB.cancelarEvento(ev.id, motivo);
+      if (!(await UI.persistirSupabase())) return;
       UI.fecharModal();
       UI.toast('Evento cancelado.', 'warn', r.atividades + ' atividade(s) e ' + r.notificados + ' aviso(s) enviados.');
       App.render();

@@ -38,7 +38,7 @@ Views.catalogo = function (params) {
         const abertas = lista.filter(a => DB.situacao(a) === 'aberta').length;
         h += '<div class="ev-card" data-ir="#/evento/' + ev.id + '">' +
           '<div class="ev-cover" style="background:linear-gradient(135deg,' + ev.cor + ',' + sombra(ev.cor) + ')">' +
-            '<span class="when">' + DB.fmtDataCurta(ev.dataInicio) + ' – ' + DB.fmtDataCurta(ev.dataFim) + '</span>' +
+            '<span class="when">' + UI.dataCalendario(ev.dataInicio, true) + ' – ' + UI.dataCalendario(ev.dataFim, true) + '</span>' +
             '<span class="kind">' + E(ev.sigla) + '</span></div>' +
           '<div class="ev-body"><div class="ttl">' + E(ev.titulo) + '</div></div>' +
           '<div class="ev-foot"><span class="tag">' + lista.length + ' atividades</span>' +

@@ -20,7 +20,7 @@ function listar(dir) {
 const semComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
 
 const ctx = {}; vm.runInNewContext(ler('testes/_carregar.js'), ctx);
-const noHtml = [...ler('index.html').matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1]);
+const noHtml = [...ler('index.html').matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1].split('?')[0]);
 const infra = noHtml.filter(f => f.startsWith('js/infra/'));
 const esperado = ctx.ARQUIVOS_DOMINIO.concat(ctx.ARQUIVOS_INTERFACE);
 

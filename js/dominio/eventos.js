@@ -44,7 +44,7 @@
   function salvarEvento(dados) {
     const s = state();
     if (dados.id) { const e = evento(dados.id); Object.assign(e, dados); save(); log('Evento atualizado: ' + e.titulo); return e; }
-    const e = Object.assign({ id: uid('E'), status: 'publicado', cor: '#a8141f' }, dados);
+    const e = Object.assign({ status: 'publicado', cor: '#a8141f' }, dados, { id: uid('E') });
     s.eventos.push(e); save(); log('Evento criado: ' + e.titulo); return e;
   }
   /**
@@ -56,7 +56,7 @@
     const s = state();
 
     if (!dados.id) {
-      const nova = Object.assign({ id: uid('A'), status: 'aberta', convidados: '', exigePresencaParaCertificado: true }, dados);
+      const nova = Object.assign({ status: 'aberta', convidados: '', exigePresencaParaCertificado: true }, dados, { id: uid('A') });
       s.atividades.push(nova); save(); log('Atividade criada: ' + nova.titulo);
       return { atividade: nova, mudancas: [], notificados: 0, promovidos: [] };
     }

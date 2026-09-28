@@ -26,6 +26,16 @@ const UI = (function () {
     setTimeout(() => { t.style.transition = 'opacity .25s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 260); }, 4200);
   }
 
+  async function persistirSupabase() {
+    try {
+      await DB.aguardarPersistencia();
+      return true;
+    } catch (e) {
+      toast('Não foi possível salvar no Supabase.', 'danger', e && e.message ? e.message : 'Confira a conexão e as permissões das tabelas.');
+      return false;
+    }
+  }
+
   /* ---------- modal ---------- */
   let modalEl = null;
   function modal({ titulo, sub, corpo, acoes, largura, aoAbrir }) {
@@ -202,11 +212,35 @@ const UI = (function () {
         (u.ra ? ' — RA ' + u.ra : (u.cargo ? ' — ' + u.cargo : '')) + '</option>').join('');
   }
 
-  /* ---------- data local para input datetime-local ---------- */
-  function paraInput(iso) { return iso ? String(iso).slice(0, 16) : ''; }
+  /* ---------- datas locais para campos HTML de data e hora ---------- */
+  function paraInputData(valor) {
+    if (!valor) return '';
+    const texto = String(valor);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+    const data = new Date(texto);
+    if (Number.isNaN(data.getTime())) return texto.slice(0, 10);
+    return [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-');
+  }
+  function dataCalendario(valor, curta) {
+    const data = paraInputData(valor);
+    if (!data) return '';
+    const meioDiaLocal = data + 'T12:00:00';
+    return curta ? DB.fmtDataCurta(meioDiaLocal) : DB.fmtData(meioDiaLocal);
+  }
+  function paraInput(iso) {
+    if (!iso) return '';
+    const data = new Date(iso);
+    if (Number.isNaN(data.getTime())) return String(iso).slice(0, 16);
+    return paraInputData(data.toISOString()) + 'T' + String(data.getHours()).padStart(2, '0') + ':' + String(data.getMinutes()).padStart(2, '0');
+  }
+  function deInputDataHora(valor) {
+    if (!valor) return '';
+    const data = new Date(valor);
+    return Number.isNaN(data.getTime()) ? '' : data.toISOString();
+  }
 
-  return { esc, $, $$, toast, modal, fecharModal, confirmar, qrSvg, hash,
+  return { esc, $, $$, toast, persistirSupabase, modal, fecharModal, confirmar, qrSvg, hash,
            badgeSituacao, badgeInscricao, cat, mod, CATEGORIAS, MODALIDADES,
            barraVagas, iniciais, vazio, alerta, local, optLocais, optEventos,
-           optAtividades, optUsuarios, paraInput };
+           optAtividades, optUsuarios, paraInput, paraInputData, dataCalendario, deInputDataHora };
 })();
