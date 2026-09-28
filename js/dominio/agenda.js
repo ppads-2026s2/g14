@@ -185,8 +185,8 @@
       avisos.push({
         tipo: 'periodo',
         titulo: 'Data fora do período do evento',
-        msg: '"' + ev.titulo + '" acontece de ' + fmtData(ev.dataInicio + 'T00:00') + ' a ' +
-             fmtData(ev.dataFim + 'T00:00') + '. Esta atividade ficaria fora desse período — ' +
+        msg: '"' + ev.titulo + '" acontece de ' + fmtData(ev.dataInicio) + ' a ' +
+             fmtData(ev.dataFim) + '. Esta atividade ficaria fora desse período — ' +
              'ajuste a data ou o período do evento para a programação não confundir os alunos.'
       });
     }

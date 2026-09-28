@@ -10,8 +10,8 @@ function formEvento(ev) {
       '<div class="row"><div class="field" style="flex:3"><label>Título</label><input type="text" id="eTit" value="' + E(novo ? '' : ev.titulo) + '"></div>' +
       '<div class="field"><label>Sigla</label><input type="text" id="eSig" value="' + E(novo ? '' : ev.sigla) + '" placeholder="STI"></div></div>' +
       '<div class="field"><label>Descrição</label><textarea id="eDesc">' + E(novo ? '' : ev.descricao) + '</textarea></div>' +
-      '<div class="row"><div class="field"><label>Data de início</label><input type="date" id="eIni" value="' + (novo ? '' : ev.dataInicio) + '"></div>' +
-      '<div class="field"><label>Data de término</label><input type="date" id="eFim" value="' + (novo ? '' : ev.dataFim) + '"></div></div>' +
+      '<div class="row"><div class="field"><label>Data de início</label><input type="date" id="eIni" value="' + (novo ? '' : UI.paraInputData(ev.dataInicio)) + '"></div>' +
+      '<div class="field"><label>Data de término</label><input type="date" id="eFim" value="' + (novo ? '' : UI.paraInputData(ev.dataFim)) + '"></div></div>' +
       '<div class="row"><div class="field"><label>Modalidade do evento</label><select id="eMod">' +
         [['presencial', 'Presencial'], ['hibrido', 'Híbrido'], ['remoto', 'Remoto']]
           .map(o => '<option value="' + o[0] + '"' + ((novo ? 'presencial' : ev.modalidade) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
@@ -111,14 +111,16 @@ function formEvento(ev) {
       };
       sincVol(); pintarVols();
 
-      ov.querySelector('#eSalvar').onclick = () => {
+      ov.querySelector('#eSalvar').onclick = async () => {
       const g = id => ov.querySelector(id).value.trim();
       if (!g('#eTit')) return UI.toast('Informe o título do evento.', 'danger');
       if (!g('#eIni') || !g('#eFim')) return UI.toast('Informe o período do evento.', 'danger');
       if (g('#eFim') < g('#eIni')) return UI.toast('O término deve ser posterior ao início.', 'danger');
       DB.salvarEvento({
         id: novo ? undefined : ev.id, titulo: g('#eTit'), sigla: g('#eSig') || 'EV',
-        descricao: g('#eDesc'), dataInicio: g('#eIni'), dataFim: g('#eFim'),
+        descricao: g('#eDesc'),
+        dataInicio: !novo && g('#eIni') === UI.paraInputData(ev.dataInicio) ? ev.dataInicio : g('#eIni'),
+        dataFim: !novo && g('#eFim') === UI.paraInputData(ev.dataFim) ? ev.dataFim : g('#eFim'),
         modalidade: g('#eMod'),
         voluntariadoHabilitado: ov.querySelector('#eVol').checked,
         organizadorId: g('#eOrg'), status: g('#eSt'), publico: g('#ePub'), cor: g('#eCor') || '#a8141f'
@@ -131,6 +133,7 @@ function formEvento(ev) {
         const r = DB.salvarVoluntariosEmLote(novosVol.map(v => Object.assign({ eventoId: alvo.id }, v)));
         msgVol = r.erro ? r.erro : r.registrados + ' voluntário(s) inscrito(s).';
       }
+      if (!(await UI.persistirSupabase())) return;
       UI.fecharModal(); UI.toast('Evento salvo.', 'ok', msgVol); App.render();
       };
     }
@@ -251,13 +254,14 @@ function formAtividade(a, pre) {
       g('#aTit').oninput = debounce(validar, 350);
       g('#aConv').oninput = debounce(validar, 350);
       g('#aVerificar').onclick = validar;
-      g('#aSalvar').onclick = () => {
+      g('#aSalvar').onclick = async () => {
         const { dd, probs, avisos } = validar();
         if (!dd.titulo) return UI.toast('Informe o título da atividade.', 'danger');
         if (probs.length) return UI.toast('Corrija os conflitos antes de salvar.', 'danger', probs[0].msg);
 
-        const gravar = () => {
+        const gravar = async () => {
           const r = DB.salvarAtividade(dd);
+          if (!(await UI.persistirSupabase())) return;
           UI.fecharModal();
           if (r.mudancas.length && r.notificados)
             UI.toast('Atividade remarcada — ' + r.notificados + ' pessoa(s) avisada(s).', 'warn',

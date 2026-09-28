@@ -37,7 +37,7 @@ Views.evento = function (params) {
       h += '<div class="stack">' +
         '<div class="card"><div class="card-head"><h2>Sobre o evento</h2></div><div class="card-body">' +
           '<dl class="kv">' +
-            '<dt>Período</dt><dd>' + DB.fmtData(ev.dataInicio) + ' a ' + DB.fmtData(ev.dataFim) + '</dd>' +
+            '<dt>Período</dt><dd>' + UI.dataCalendario(ev.dataInicio) + ' a ' + UI.dataCalendario(ev.dataFim) + '</dd>' +
             '<dt>Situação</dt><dd>' + E(ev.status) + '</dd>' +
             '<dt>Público</dt><dd>' + E(ev.publico) + '</dd>' +
             '<dt>Coordenação</dt><dd>' + E(DB.usuario(ev.organizadorId)?.nome || '—') + '</dd>' +

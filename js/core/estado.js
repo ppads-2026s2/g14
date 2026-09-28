@@ -1,28 +1,60 @@
-/* ============================================================
-   estado.js — Estado único da aplicação e persistência (hoje: localStorage).
-   É o ponto que muda quando o back-end entrar (ver docs/arquitetura.md).
-   ============================================================ */
+/* Estado em memória. Entidades ligadas ao Supabase não são persistidas localmente. */
 (function (DB) {
   const { iso, uid } = DB;
-
   const KEY = 'sge_fci_v2';
+  const REMOTO = ['usuarios', 'locais', 'eventos', 'atividades'];
   let S = null;
+  let estadoLegado = false;
+  let gravacaoPendente = Promise.resolve();
+  let gravacaoAgendada = false;
 
-  /* ============================================================
-     Persistência
-     ============================================================ */
   function load() {
+    if (S) return S;
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { S = JSON.parse(raw); if (S && S.versao === 7) return S; }
-    } catch (e) { /* storage indisponível — segue em memória */ }
-    S = DB.seed(); save(); return S;
+      if (raw) {
+        S = JSON.parse(raw);
+        if (S && S.versao === 7) {
+          estadoLegado = REMOTO.some(k => Array.isArray(S[k]));
+          return S;
+        }
+      }
+    } catch (e) { /* armazenamento indisponível: estado de demonstração em memória */ }
+    S = DB.seed();
+    estadoLegado = false;
+    save();
+    return S;
   }
+
+  function persistirLocal() {
+    const snapshot = Object.assign({}, S);
+    REMOTO.forEach(k => { delete snapshot[k]; });
+    try { localStorage.setItem(KEY, JSON.stringify(snapshot)); } catch (e) { /* armazenamento opcional */ }
+  }
+
+  function agendarSupabase() {
+    if (!DB.agendarGravacaoSupabase || gravacaoAgendada) return;
+    gravacaoAgendada = true;
+    gravacaoPendente = gravacaoPendente.catch(() => {}).then(() => Promise.resolve().then(() => {
+      gravacaoAgendada = false;
+      return DB.agendarGravacaoSupabase();
+    }));
+    gravacaoPendente.catch(e => {
+      gravacaoAgendada = false;
+      console.error('Falha ao gravar alterações no Supabase:', e);
+    });
+  }
+
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignora quota */ }
+    if (!S) return;
+    persistirLocal();
+    agendarSupabase();
   }
-  function reset() { S = DB.seed(); save(); return S; }
+  function reset() { S = DB.seed(); estadoLegado = false; save(); return S; }
   function state() { return S || load(); }
+  function aguardarPersistencia() { return gravacaoPendente; }
+  function temEstadoLegado() { return estadoLegado; }
+  function marcarEstadoLegadoMigrado() { estadoLegado = false; }
 
   function log(acao, usuarioId) {
     state().log.unshift({ id: uid('LG'), quando: iso(new Date()), usuarioId: usuarioId || S.sessaoId, acao });
@@ -30,6 +62,7 @@
   }
 
   Object.assign(DB, {
-    load, save, reset, state, log
+    load, save, reset, state, log, aguardarPersistencia,
+    temEstadoLegado, marcarEstadoLegadoMigrado
   });
 })(DB);
