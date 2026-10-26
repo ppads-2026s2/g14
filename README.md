@@ -11,6 +11,15 @@ emitir certificado e ver o indicador mudar no painel.
 Vaga, duplicidade e fila são decididas **no banco** (`supabase/migrations/20261025_inscricoes.sql`),
 não na tela: duas pessoas disputando a última vaga são atendidas uma por vez, e quem cancela libera a
 vaga para o primeiro da fila na mesma transação. Detalhes e ordem de setup em `tabelas-supabase.md`.
+
+O banco também confere **quem** está operando (`20261026_inscricoes_permissoes_conflito.sql`): o aluno
+só inscreve, cancela e reconfirma a própria inscrição; promover da fila é só da organização; e ninguém
+fica inscrito em duas atividades no mesmo horário. Na área do aluno, quem cancelou e voltou a se
+inscrever vê a atividade uma única vez, com a inscrição vigente.
+
+Demonstração da fila: `supabase/seed_atividade_lotada.sql` cria a atividade *“Mesa de carreira:
+primeiro estágio em tecnologia”* (12/11, 10 vagas) já lotada. Entre como *Isadora* e clique em
+**Entrar na fila de espera** — ela fica na posição 1. Rodar o script de novo recomeça a demonstração.
 Como a página agora precisa do banco, abra-a por um servidor local (`npx serve`), não por duplo clique.
 
 ## Como executar

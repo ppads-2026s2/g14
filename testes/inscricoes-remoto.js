@@ -55,12 +55,21 @@ globalThis.supabaseClient = {
 
 (async () => {
   respostaRpc = { ok: false, rn: 'RN06', msg: 'Você já possui uma inscrição ativa nesta atividade.' };
+  DB.state().sessaoId = 'U5';
   let r = await DB.inscreverRemoto('A1', 'U5');
+  t('inscrever envia ao banco quem está operando (p_ator)', chamadas[0][1].p_ator === 'uu5', JSON.stringify(chamadas[0]));
   t('inscrever chama a função do banco com UUIDs', chamadas[0][0] === 'inscrever' && chamadas[0][1].p_atividade === 'ua1' && chamadas[0][1].p_usuario === 'uu5', JSON.stringify(chamadas[0]));
   t('recusa do banco (duplicidade) chega à tela e não gera aviso', !r.ok && r.rn === 'RN06' && DB.state().avisos.length === 0);
 
   const avisosAntes = DB.state().avisos.length;
   respostaRpc = { ok: true, tipo: 'espera', inscricao_id: 'ui2', posicao: 1, msg: 'Atividade lotada — você entrou na fila de espera na posição 1.' };
+  let n0 = chamadas.length;
+  r = await DB.inscreverRemoto('A1', 'U6');
+  t('aluno não inscreve outra pessoa (nem chega ao banco)', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  DB.state().sessaoId = null;
+  r = await DB.inscreverRemoto('A1', 'U6');
+  t('sem sessão, não inscreve', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  DB.state().sessaoId = 'U6';
   r = await DB.inscreverRemoto('A1', 'U6');
   t('fila: devolve tipo e posição do banco', r.ok && r.tipo === 'espera' && r.posicao === 1);
   t('fila: avisa o aluno', DB.state().avisos.length === avisosAntes + 1 && DB.state().avisos[0].tipo === 'fila');
@@ -71,6 +80,12 @@ globalThis.supabaseClient = {
     Object.assign({}, payload.inscricao[1], { status: 'confirmada', posicao: null, promovida_em: '2026-10-02T10:00:00Z' })
   ];
   respostaRpc = { ok: true, msg: 'Inscrição cancelada.', promovido_id: 'ui2', promovido_usuario_id: 'uu6' };
+  n0 = chamadas.length;
+  r = await DB.cancelarRemoto('ui1', 'participante');      // ui1 é da Isadora; sessão é do Lucas
+  t('aluno não cancela inscrição de outro', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  r = await DB.promoverRemoto('I9');
+  t('aluno não promove da fila', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  DB.state().sessaoId = 'U5';
   r = await DB.cancelarRemoto('ui1', 'participante');
   t('cancelar envia a origem e o UUID', chamadas.at(-1)[0] === 'cancelar_inscricao' && chamadas.at(-1)[1].p_inscricao === 'ui1' && chamadas.at(-1)[1].p_origem === 'participante');
   t('cancelar devolve o promovido', r.ok && r.promovido && r.promovido.usuarioId === 'U6' && r.promovido.status === 'confirmada');
@@ -89,7 +104,7 @@ globalThis.supabaseClient = {
   alvo.reconfirmacaoPendente = true;
   respostaRpc = 1;
   await DB.agendarGravacaoSupabase().catch(() => {});
-  t('reconfirmação marcada localmente é enviada ao banco', chamadas.some(c => c[0] === 'marcar_reconfirmacao' && c[1].p_inscricoes.includes('ui2')));
+  t('reconfirmação marcada localmente é enviada ao banco', chamadas.some(c => c[0] === 'marcar_reconfirmacao' && c[1].p_inscricoes.includes('ui2') && !!c[1].p_ator));
 
   console.log('\n' + ok + ' aprovados, ' + falhas + ' falhas');
   process.exitCode = falhas ? 1 : 0;

@@ -23,6 +23,20 @@
     state().inscricoes.filter(i => i.usuarioId === uId)
       .sort((a, b) => (atividade(a.atividadeId)?.inicio || '') < (atividade(b.atividadeId)?.inicio || '') ? 1 : -1);
 
+  /* Uma linha por atividade, para a área do aluno: quem cancelou e voltou a se inscrever
+     vê só a inscrição vigente. A cancelada só aparece se for a única (a mais recente). */
+  function inscricoesPorAtividadeDoUsuario(uId) {
+    const ativa = i => i.status !== 'cancelada';
+    const recente = i => i.canceladaEm || i.criadaEm || '';
+    const porAtividade = new Map();
+    inscricoesDoUsuario(uId).forEach(i => {
+      const atual = porAtividade.get(i.atividadeId);
+      if (!atual || (ativa(i) && !ativa(atual)) ||
+          (ativa(i) === ativa(atual) && recente(i) > recente(atual))) porAtividade.set(i.atividadeId, i);
+    });
+    return inscricoesDoUsuario(uId).filter(i => porAtividade.get(i.atividadeId) === i);
+  }
+
   const confirmadas = atvId =>
     state().inscricoes.filter(i => i.atividadeId === atvId && (i.status === 'confirmada' || i.status === 'concluida')).length;
 
@@ -64,7 +78,7 @@
 
   Object.assign(DB, {
     usuario, local, evento, atividade, certificado, atividadesDoEvento,
-    inscricoesDaAtividade, inscricoesDoUsuario, confirmadas, naFila,
+    inscricoesDaAtividade, inscricoesDoUsuario, inscricoesPorAtividadeDoUsuario, confirmadas, naFila,
     presencasDaAtividade, temPresenca, certificadosDoUsuario, certificadoDe,
     inscricaoAtiva, vagasRestantes, situacao, presencasPendentes, temPresencaValidada,
     presencaDe

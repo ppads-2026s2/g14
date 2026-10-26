@@ -36,12 +36,13 @@ Views.minhas = function (params) {
         '</div>';
 
       if (aba === 'inscricoes') {
+        const linhas = DB.inscricoesPorAtividadeDoUsuario(u.id);
         h += '<div class="card"><div class="card-head"><div><h2>Inscrições e reservas</h2>' +
           '</div></div><div class="card-body tight">';
-        if (!ins.length) h += UI.vazio('📭', 'Você ainda não tem inscrições', 'Explore o catálogo de eventos da FCI.');
+        if (!linhas.length) h += UI.vazio('📭', 'Você ainda não tem inscrições', 'Explore o catálogo de eventos da FCI.');
         else {
           h += '<div class="table-wrap"><table><thead><tr><th>Atividade</th><th>Quando</th><th>Local / acesso</th><th>Situação</th><th></th></tr></thead><tbody>';
-          ins.forEach(i => {
+          linhas.forEach(i => {
             const a = DB.atividade(i.atividadeId); if (!a) return;
             const pres = DB.presencaDe(a.id, u.id);
             const presente = !!pres;
