@@ -120,8 +120,11 @@ Views.atividade = function (params) {
     },
     mount: function (root) {
       const bi = UI.$('[data-inscrever]', root);
-      if (bi) bi.onclick = () => {
-        const r = DB.inscrever(a.id, App.usuario.id);
+      if (bi) bi.onclick = async () => {
+        bi.disabled = true;                       // evita duplo clique enquanto o banco responde
+        let r;
+        try { r = await DB.inscreverRemoto(a.id, App.usuario.id); }
+        catch (e) { r = { ok: false, msg: 'Não foi possível concluir a inscrição: ' + (e && e.message || e) }; }
         if (!r.ok) UI.toast(r.msg, 'danger');
         else UI.toast(r.msg, r.tipo === 'espera' ? 'warn' : 'ok');
         App.render();
@@ -132,9 +135,9 @@ Views.atividade = function (params) {
       const bc = UI.$('[data-cancelar]', root);
       if (bc) bc.onclick = () => UI.confirmar('Cancelar inscrição',
         'Cancelar sua inscrição em <b>' + E(a.titulo) + '</b>? A vaga vai para o primeiro da fila.',
-        () => {
-          const r = DB.cancelar(bc.dataset.cancelar, 'participante');
-          if (!r.ok) return UI.toast(r.msg, 'danger');
+        async () => {
+          const r = await cancelarSeguro(bc.dataset.cancelar, 'participante');
+          if (!r.ok) { App.render(); return UI.toast(r.msg, 'danger'); }
           UI.toast(r.msg, 'ok', r.promovido ? DB.usuario(r.promovido.usuarioId).nome + ' foi promovido da fila de espera.' : null);
           App.render();
         }, 'Cancelar inscrição', true);

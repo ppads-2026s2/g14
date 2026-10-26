@@ -11,6 +11,12 @@ function sombra(hex) {
 
 function debounce(fn, ms) { let t; return function () { clearTimeout(t); t = setTimeout(fn, ms); }; }
 
+/* Cancelamento no banco; uma falha de rede vira mensagem para a tela, não exceção solta. */
+async function cancelarSeguro(insId, porQuem) {
+  try { return await DB.cancelarRemoto(insId, porQuem); }
+  catch (e) { return { ok: false, msg: 'Não foi possível cancelar agora: ' + (e && e.message || e) }; }
+}
+
 function stat(lb, vl, hint) {
   return '<div class="stat"><div class="lb">' + E(lb) + '</div><div class="vl">' + vl + '</div>' +
     (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';

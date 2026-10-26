@@ -107,7 +107,9 @@
       liberarLinkMin: a.liberar_link_min, convidados: a.convidados || '',
       exigePresencaParaCertificado: a.exige_presenca_para_certificado !== false
     }));
-    return { usuarios, locais, eventos, atividades };
+    // inscrições: mapeamento em inscricoes-remoto.js (carregado logo após este arquivo)
+    const inscricoes = DB.mapearInscricoesSupabase(payload.inscricao || []);
+    return { usuarios, locais, eventos, atividades, inscricoes };
   }
 
   function linhasUsuario(estado) {
@@ -194,9 +196,11 @@
     if (error) throw new Error('Falha ao ler ' + tabela + ': ' + error.message);
     return data || [];
   }
+  // 'inscricao' é só lida aqui: quem escreve nela são as funções do banco (ver inscricoes-remoto.js).
+  const tabelasLeitura = tabelas.concat('inscricao');
   async function buscarTudo() {
-    const valores = await Promise.all(tabelas.map(buscar));
-    return Object.fromEntries(tabelas.map((t, i) => [t, valores[i]]));
+    const valores = await Promise.all(tabelasLeitura.map(buscar));
+    return Object.fromEntries(tabelasLeitura.map((t, i) => [t, valores[i]]));
   }
   async function gravarLinhas(tabela, linhas) {
     if (!linhas.length) return;
@@ -336,5 +340,6 @@
   }
 
   DB.agendarGravacaoSupabase = persistirEstadoSupabase;
-  Object.assign(DB, { sincronizarSupabase, mapearSupabaseParaLocal, mapearEstadoParaSupabase });
+  Object.assign(DB, { sincronizarSupabase, mapearSupabaseParaLocal, mapearEstadoParaSupabase,
+    idBanco, idLegadoDoBanco: (tabela, uuid) => ids[tabela] && ids[tabela].porBanco.get(uuid) });
 })(DB);

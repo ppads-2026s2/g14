@@ -10,7 +10,8 @@ function telaLogin() {
   const organizador = DB.usuario('U3');
   const professor = DB.usuario('U2');
 
-  const cartao = (u, rotulo, poderes) =>
+  // usuário de exemplo ausente do banco: o cartão some em vez de derrubar a tela
+  const cartao = (u, rotulo, poderes) => !u ? '' :
     '<button class="user-pick" data-entrar="' + u.id + '" style="align-items:flex-start;padding:15px">' +
       '<span class="av">' + UI.iniciais(u.nome) + '</span>' +
       '<span style="flex:1">' +
@@ -37,6 +38,7 @@ function telaLogin() {
     '<div class="login-panel"><div class="inner">' +
       '<h1 style="margin-bottom:5px">Acessar o sistema</h1>' +
       '<p class="muted" style="margin-bottom:22px">Cada perfil vê apenas o que lhe compete.</p>' +
+      (aluno || organizador || professor ? '' : UI.alerta('warn', 'Não há usuários de exemplo no banco. Rode <b>supabase/seed_base.sql</b> no Supabase e recarregue.')) +
       cartao(aluno, 'Aluna', ['Ver eventos', 'Inscrever-se', 'Apresentar carteirinha', 'Certificados']) +
       cartao(organizador, 'Organizadora', ['Apoiar eventos', 'Validar presenças', 'Horas de AC', 'Voluntários', 'Fotos']) +
       cartao(professor, 'Professora', ['Tudo do organizador', '+ criar eventos', '+ locais', '+ certificados', '+ relatórios']) +

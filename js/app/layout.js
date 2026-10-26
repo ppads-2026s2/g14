@@ -84,6 +84,9 @@ function ligarNavegacao(raiz) {
         DB.state().sessaoId = App.usuario ? id : null; DB.save();
         App.alertaDispensado = {};
         UI.toast('Dados restaurados.', 'ok'); App.render();
+        // inscrições vivem no Supabase: a base de exemplo local não as substitui
+        DB.recarregarInscricoes().then(() => App.render())
+          .catch(e => UI.toast('Não foi possível reler as inscrições.', 'danger', e && e.message));
       }, 'Restaurar', true);
   };
 }

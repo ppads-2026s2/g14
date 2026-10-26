@@ -1,9 +1,17 @@
 # Sistema de Gestão de Eventos e Auditórios — FCI
 
-Protótipo **funcional** e **sem banco de dados**. Front-end puro (HTML, CSS e JavaScript, sem
-frameworks nem build). Todo o estado é mantido em `localStorage`, então as regras de negócio
-funcionam de verdade: inscrever, lotar, entrar na fila, cancelar, promover, fazer check-in,
+Protótipo **funcional**. Front-end puro (HTML, CSS e JavaScript, sem frameworks nem build) com
+**Supabase** como banco: usuários, locais, eventos, atividades e **inscrições** (com fila de espera)
+vivem no banco; o restante (presenças, certificados, avisos...) ainda fica em `localStorage`. As
+regras de negócio funcionam de verdade: inscrever, lotar, entrar na fila, cancelar, promover, fazer check-in,
 emitir certificado e ver o indicador mudar no painel.
+
+## Inscrições no Supabase
+
+Vaga, duplicidade e fila são decididas **no banco** (`supabase/migrations/20261025_inscricoes.sql`),
+não na tela: duas pessoas disputando a última vaga são atendidas uma por vez, e quem cancela libera a
+vaga para o primeiro da fila na mesma transação. Detalhes e ordem de setup em `tabelas-supabase.md`.
+Como a página agora precisa do banco, abra-a por um servidor local (`npx serve`), não por duplo clique.
 
 ## Como executar
 

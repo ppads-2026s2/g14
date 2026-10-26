@@ -97,19 +97,21 @@ Views.admin_inscricoes = function (params) {
       return h;
     },
     mount: function (root) {
-      UI.$$('[data-cnc]', root).forEach(b => b.onclick = () => {
-        const r = DB.cancelar(b.dataset.cnc, 'admin');
-        if (!r.ok) return UI.toast(r.msg, 'danger');
+      UI.$$('[data-cnc]', root).forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        const r = await cancelarSeguro(b.dataset.cnc, 'admin');
+        if (!r.ok) { App.render(); return UI.toast(r.msg, 'danger'); }
         UI.toast('Inscrição cancelada.', 'ok', r.promovido ? DB.usuario(r.promovido.usuarioId).nome + ' promovido da fila.' : null);
         App.render();
       });
-      UI.$$('[data-prom]', root).forEach(b => b.onclick = () => {
-        const i = DB.state().inscricoes.find(x => x.id === b.dataset.prom);
-        const rest = DB.vagasRestantes(a);
-        if (rest !== null && rest <= 0) return UI.toast('Não há vagas livres para promover.', 'danger');
-        i.status = 'confirmada'; i.posicao = null; i.promovidaEm = DB.iso(new Date());
-        DB.reordenarFila(a.id); DB.save();
-        UI.toast(DB.usuario(i.usuarioId).nome + ' promovido para confirmado.', 'ok'); App.render();
+      UI.$$('[data-prom]', root).forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        const alvo = DB.state().inscricoes.find(x => x.id === b.dataset.prom);
+        let r;
+        try { r = await DB.promoverRemoto(b.dataset.prom); }
+        catch (e) { r = { ok: false, msg: 'Não foi possível promover agora: ' + (e && e.message || e) }; }
+        if (!r.ok) { App.render(); return UI.toast(r.msg, 'danger'); }
+        UI.toast(DB.usuario(alvo.usuarioId).nome + ' promovido para confirmado.', 'ok'); App.render();
       });
       UI.$$('[data-pres]', root).forEach(b => b.onclick = () => {
         const u = DB.usuario(b.dataset.pres);

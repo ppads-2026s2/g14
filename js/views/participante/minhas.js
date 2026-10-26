@@ -157,9 +157,9 @@ Views.minhas = function (params) {
       UI.$$('[data-cancelar]', root).forEach(b => b.onclick = () => {
         const i = DB.state().inscricoes.find(x => x.id === b.dataset.cancelar);
         const a = DB.atividade(i.atividadeId);
-        UI.confirmar('Cancelar inscrição', 'Cancelar sua inscrição em <b>' + E(a.titulo) + '</b>?', () => {
-          const r = DB.cancelar(b.dataset.cancelar, 'participante');
-          if (!r.ok) return UI.toast(r.msg, 'danger');
+        UI.confirmar('Cancelar inscrição', 'Cancelar sua inscrição em <b>' + E(a.titulo) + '</b>?', async () => {
+          const r = await cancelarSeguro(b.dataset.cancelar, 'participante');
+          if (!r.ok) { App.render(); return UI.toast(r.msg, 'danger'); }
           UI.toast(r.msg, 'ok', r.promovido ? DB.usuario(r.promovido.usuarioId).nome + ' foi promovido da fila.' : null);
           App.render();
         }, 'Cancelar inscrição', true);

@@ -17,9 +17,12 @@ function blocoReconfirmacao(a, ins) {
 }
 
 function ligarReconfirmacao(root) {
-  UI.$$('[data-reconfirmar]', root).forEach(b => b.onclick = () => {
-    DB.reconfirmar(b.dataset.reconfirmar);
-    UI.toast('Participação reconfirmada. Obrigado!', 'ok');
+  UI.$$('[data-reconfirmar]', root).forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    let ok = false;
+    try { ok = await DB.reconfirmarRemoto(b.dataset.reconfirmar); } catch (e) { ok = false; }
+    if (ok) UI.toast('Participação reconfirmada. Obrigado!', 'ok');
+    else UI.toast('Não foi possível reconfirmar agora. Tente de novo.', 'danger');
     App.render();
   });
   UI.$$('[data-desistir]', root).forEach(b => b.onclick = () => {
@@ -27,9 +30,9 @@ function ligarReconfirmacao(root) {
     const a = DB.atividade(ins.atividadeId);
     UI.confirmar('Liberar a vaga',
       'Sua inscrição em <b>' + E(a.titulo) + '</b> será cancelada e a vaga vai para a fila de espera.',
-      () => {
-        const r = DB.cancelar(b.dataset.desistir, 'participante');
-        if (!r.ok) return UI.toast(r.msg, 'danger');
+      async () => {
+        const r = await cancelarSeguro(b.dataset.desistir, 'participante');
+        if (!r.ok) { App.render(); return UI.toast(r.msg, 'danger'); }
         UI.toast('Vaga liberada.', 'ok', r.promovido ? DB.usuario(r.promovido.usuarioId).nome + ' foi promovido da fila.' : null);
         App.render();
       }, 'Cancelar minha inscrição', true);

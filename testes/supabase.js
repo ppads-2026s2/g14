@@ -3,6 +3,7 @@
 load('testes/_carregar.js');
 carregarDominio();
 load('js/infra/sincronizacao.js');
+load('js/infra/inscricoes-remoto.js');
 load('js/ui/ui.js');
 
 let ok = 0, falhas = 0;
@@ -98,7 +99,8 @@ globalThis.localStorage = {
 DB.load();
 DB.save();
 const snapshotLocal = JSON.parse(snapshotPersistido);
-t('localStorage mantém as entidades ainda fora do Supabase', Array.isArray(snapshotLocal.inscricoes) && Array.isArray(snapshotLocal.presencas));
+t('localStorage mantém as entidades ainda fora do Supabase', Array.isArray(snapshotLocal.presencas));
+t('inscrições vivem no Supabase e não vão para o localStorage', snapshotLocal.inscricoes === undefined);
 t('localStorage deixa de persistir as seis entidades sincronizadas', !['usuarios', 'locais', 'eventos', 'atividades'].some(k => k in snapshotLocal));
 
 t('formata data sem fuso como data local, sem voltar um dia', DB.fmtData('2026-10-10') === '10 out 2026', DB.fmtData('2026-10-10'));
