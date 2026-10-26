@@ -15,7 +15,7 @@ Views.admin_inscricoes = function (params) {
            (App.pode('voluntarios') ? '<button class="btn" id="addVol">+ Inscrever voluntário</button>' : '') +
            (App.pode('certificados') ? '<button class="btn btn-dark" id="emitir">Emitir certificados</button>' : ''),
     html: function () {
-      const ins = DB.inscricoesDaAtividade(a.id);
+      const ins = DB.inscricoesVigentesDaAtividade(a.id);   // 1 linha por participante (sem cancelada antiga + nova)
       const fila = DB.naFila(a.id);
       const conf = ins.filter(i => i.status === 'confirmada' || i.status === 'concluida');
       const pres = DB.presencasDaAtividade(a.id);

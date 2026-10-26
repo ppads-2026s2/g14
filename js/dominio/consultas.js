@@ -37,6 +37,20 @@
     return inscricoesDoUsuario(uId).filter(i => porAtividade.get(i.atividadeId) === i);
   }
 
+  /* Gestão da atividade: um participante aparece uma vez (a inscrição vigente; a cancelada antiga
+     só se for a única). */
+  function inscricoesVigentesDaAtividade(atvId) {
+    const ativa = i => i.status !== 'cancelada';
+    const recente = i => i.canceladaEm || i.criadaEm || '';
+    const porUsuario = new Map();
+    inscricoesDaAtividade(atvId).forEach(i => {
+      const atual = porUsuario.get(i.usuarioId);
+      if (!atual || (ativa(i) && !ativa(atual)) ||
+          (ativa(i) === ativa(atual) && recente(i) > recente(atual))) porUsuario.set(i.usuarioId, i);
+    });
+    return inscricoesDaAtividade(atvId).filter(i => porUsuario.get(i.usuarioId) === i);
+  }
+
   const confirmadas = atvId =>
     state().inscricoes.filter(i => i.atividadeId === atvId && (i.status === 'confirmada' || i.status === 'concluida')).length;
 
@@ -78,7 +92,7 @@
 
   Object.assign(DB, {
     usuario, local, evento, atividade, certificado, atividadesDoEvento,
-    inscricoesDaAtividade, inscricoesDoUsuario, inscricoesPorAtividadeDoUsuario, confirmadas, naFila,
+    inscricoesDaAtividade, inscricoesDoUsuario, inscricoesPorAtividadeDoUsuario, inscricoesVigentesDaAtividade, confirmadas, naFila,
     presencasDaAtividade, temPresenca, certificadosDoUsuario, certificadoDe,
     inscricaoAtiva, vagasRestantes, situacao, presencasPendentes, temPresencaValidada,
     presencaDe

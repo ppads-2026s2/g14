@@ -18,12 +18,20 @@
     if (atorId === undefined) return null;
     const ator = atorId && usuario(atorId);
     if (!ator || !DB.perfilValido(ator)) return negado('Seu perfil não permite operar inscrições.');
-    if (EQUIPE.includes(ator.perfil)) return null;
-    if (acao === 'promover') return negado('Somente a organização pode promover alguém da fila de espera.');
-    if (atorId !== donoId)
-      return negado(acao === 'inscrever' ? 'Você só pode se inscrever em seu próprio nome.'
-                                         : 'Esta inscrição não pertence a você.');
-    return null;
+    const equipe = EQUIPE.includes(ator.perfil);
+    if (acao === 'inscrever') {
+      // só aluno é inscrito: nem a organização inscreve a si mesma ou a outro membro, nem alguém sem perfil
+      const alvo = donoId && usuario(donoId);
+      if (!alvo || alvo.perfil !== 'aluno') return negado('Somente alunos podem ser inscritos em atividades.');
+      if (!equipe && atorId !== donoId) return negado('Você só pode se inscrever em seu próprio nome.');
+      return null;
+    }
+    if (acao === 'promover')
+      return equipe ? null : negado('Somente a organização pode promover alguém da fila de espera.');
+    if (acao === 'reconfirmar')
+      return atorId === donoId ? null : negado('Só quem está inscrito pode reconfirmar a própria participação.');
+    // cancelar: o dono ou a organização
+    return equipe || atorId === donoId ? null : negado('Esta inscrição não pertence a você.');
   }
 
   /* Conflito de horário: o aluno não pode ter, ao mesmo tempo, inscrição ativa (confirmada ou
