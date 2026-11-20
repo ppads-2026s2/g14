@@ -15,6 +15,9 @@
       if (raw) {
         S = JSON.parse(raw);
         if (S && S.versao === 7) {
+          if (!Array.isArray(S.presencas)){
+            S.presencas = [];
+          }
           estadoLegado = REMOTO.some(k => Array.isArray(S[k]));
           return S;
         }
@@ -26,11 +29,28 @@
     return S;
   }
 
+
   function persistirLocal() {
     const snapshot = Object.assign({}, S);
-    REMOTO.forEach(k => { delete snapshot[k]; });
-    try { localStorage.setItem(KEY, JSON.stringify(snapshot)); } catch (e) { /* armazenamento opcional */ }
+
+    // Remove os dados gerenciados pelo Supabase.
+    REMOTO.forEach(k => {
+      delete snapshot[k];
+    });
+
+    // Mantém as presenças no armazenamento local
+    // enquanto a integração ao Supabase não estiver pronta.
+    snapshot.presencas = Array.isArray(S.presencas)
+      ? S.presencas
+      : [];
+
+    try {
+      localStorage.setItem(KEY, JSON.stringify(snapshot));
+    } catch (e) {
+      console.error('Erro ao salvar dados locais:', e);
+    }
   }
+
 
   function agendarSupabase() {
     if (!DB.agendarGravacaoSupabase || gravacaoAgendada) return;
