@@ -59,6 +59,7 @@
     registrarIds(payload);
     const usuarios = (payload.usuario || []).map(u => ({
       id: legado(u), nome: u.nome, email: u.email, perfil: u.perfil,
+      authUserId: u.auth_user_id || null,
       ra: u.identificacao_institucional, cargo: u.cargo || '', unidade: u.unidade || '',
       cracha: u.cracha || '', stricto: !!u.stricto
     }));
