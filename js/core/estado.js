@@ -2,7 +2,7 @@
 (function (DB) {
   const { iso, uid } = DB;
   const KEY = 'sge_fci_v2';
-  const REMOTO = ['usuarios', 'locais', 'eventos', 'atividades', 'inscricoes'];
+  const REMOTO = ['usuarios', 'locais', 'eventos', 'atividades', 'inscricoes', 'presencas'];
   let S = null;
   let estadoLegado = false;
   let gravacaoPendente = Promise.resolve();
