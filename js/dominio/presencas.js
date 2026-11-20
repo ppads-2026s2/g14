@@ -81,7 +81,121 @@
     return { ok: true, msg: p.validada ? 'Presença registrada.' : 'Presença registrada — aguardando validação do professor.',
              usuario: usr, presenca: p, inscricao: ins, pendente: !p.validada };
   }
-
+  
+  
+  /* Registra a presença de participantes sem inscrição prévia.*/
+   function registrarParticipanteAvulso(atvId, dados, operadorId, opts) {
+     dados = dados || {};
+     opts = opts || {};
+   
+     const atv = atividade(atvId);
+   
+     if (!atv) {
+       return { ok: false, msg: 'Atividade não encontrada.' };
+     }
+   
+     if (['cancelada', 'rascunho'].includes(atv.status)) {
+       return { ok: false, msg: 'Atividade não permite presença.' };
+     }
+   
+     const operador = usuario(operadorId);
+   
+     if (!operador || !['professor', 'organizador'].includes(operador.perfil)) {
+       return { ok: false, msg: 'Sem permissão para registrar presença.' };
+     }
+   
+     const nome = String(dados.nome || '').trim().replace(/\s+/g, ' ');
+     const email = String(dados.email || '').trim().toLowerCase();
+     const ra = String(dados.ra || '').trim().toUpperCase();
+   
+     if (nome.length < 3 || nome.length > 150) {
+       return { ok: false, msg: 'Informe um nome válido.' };
+     }
+   
+     if (!email && !ra) {
+       return { ok: false, msg: 'Informe e-mail ou RA.' };
+     }
+   
+     if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)) {
+       return { ok: false, msg: 'E-mail inválido.' };
+     }
+   
+     if (ra && !/^[A-Z0-9-]{4,30}$/.test(ra)) {
+       return { ok: false, msg: 'RA inválido.' };
+     }
+   
+     const presencas = state().presencas.filter(
+       p => p.atividadeId === atvId
+     );
+   
+     const existente = presencas.find(p =>
+       p.avulso && (
+         (email && p.avulso.email === email) ||
+         (ra && p.avulso.ra === ra)
+       )
+     );
+   
+     if (existente) {
+       return { ok: false, msg: 'Participante já registrado nesta atividade.' };
+     }
+   
+     const usr = state().usuarios.find(u =>
+       (email && String(u.email || '').toLowerCase() === email) ||
+       (ra && String(u.ra || '').toUpperCase() === ra)
+     );
+   
+     if (usr) {
+       if (presencas.some(p => p.usuarioId === usr.id)) {
+         return { ok: false, msg: 'Participante já possui presença registrada.' };
+       }
+   
+       const inscrito = state().inscricoes.some(i =>
+         i.atividadeId === atvId &&
+         i.usuarioId === usr.id &&
+         ['confirmada', 'concluida'].includes(i.status)
+       );
+   
+       if (inscrito) {
+         return { ok: false, msg: 'Participante já inscrito. Utilize o check-in normal.' };
+       }
+     }
+   
+     const janela = janelaCheckin(atv);
+   
+     if (!janela.aberta && !opts.ignorarJanela) {
+       return { ok: false, msg: 'Check-in fora do horário permitido.' };
+     }
+   
+     if (atv.vagas != null && presencas.length >= atv.vagas) {
+       return { ok: false, msg: 'Capacidade da atividade atingida.' };
+     }
+   
+     const presenca = {
+       id: uid('P'),
+       atividadeId: atvId,
+       usuarioId: null,
+       inscricaoId: null,
+       avulso: { nome, email, ra },
+       horario: iso(agora()),
+       metodo: 'avulso',
+       operadorId: operadorId,
+       origem: 'operador',
+       validada: true,
+       validadaPor: operadorId,
+       foraDaJanela: !janela.aberta
+     };
+   
+     state().presencas.push(presenca);
+     save();
+   
+     return {
+       ok: true,
+       msg: 'Participante cadastrado e presença confirmada.',
+       presenca: presenca
+     };
+   }
+ 
+   
   /** Professor confirma que a presença registrada é legítima. */
   function validarPresenca(presencaId, professorId) {
     const p = state().presencas.find(x => x.id === presencaId);
@@ -109,6 +223,6 @@
   }
 
   Object.assign(DB, {
-    checkin, validarPresenca, validarTodasPresencas, removerPresenca
+    checkin, registrarParticipanteAvulso, validarPresenca, validarTodasPresencas, removerPresenca
   });
 })(DB);
