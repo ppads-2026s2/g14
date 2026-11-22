@@ -38,11 +38,13 @@
   }
 
   async function recarregarPresencas() {
+    const sessao = state().sessaoId;
     const { data: { user } = {}, error: authError } =
       await supabaseClient.auth.getUser();
 
-    if (authError || !user) {
-      state().presencas = [];
+    if (authError) throw new Error('Não foi possível verificar a sessão para carregar presenças.');
+    if (!user) {
+      limparPresencasRemotas();
       return [];
     }
 
@@ -62,6 +64,7 @@
       );
     }
 
+    if (sessao !== state().sessaoId) return [];
     const presencas = (data || [])
       .map(mapear)
       .filter(p =>
@@ -69,8 +72,12 @@
         (!p.usuarioId || DB.usuario(p.usuarioId))
       );
 
-    state().presencas = presencas;
+    state().presencas = (state().presencas || []).filter(p => !p.bancoId).concat(presencas);
     return presencas;
+  }
+
+  function limparPresencasRemotas() {
+    state().presencas = (state().presencas || []).filter(p => !p.bancoId);
   }
 
   async function chamar(funcao, params) {
@@ -127,11 +134,17 @@
   async function registrarParticipanteAvulsoRemoto(
     atividadeId, dados, _operadorId, opts
   ) {
+    const nome = String(dados?.nome || '').trim();
+    const email = String(dados?.email || '').trim();
+    const ra = String(dados?.ra || '').trim();
+    if (!atividadeId || !nome || (!email && !ra)) {
+      return { ok: false, msg: 'Selecione a atividade e informe nome e e-mail ou RA.' };
+    }
     return chamar('registrar_presenca_avulso', {
       p_atividade: idBanco('atividade', atividadeId),
-      p_nome: String(dados?.nome || ''),
-      p_email: dados?.email || null,
-      p_ra: dados?.ra || null,
+      p_nome: nome,
+      p_email: email || null,
+      p_ra: ra || null,
       p_ignorar_janela: !!opts?.ignorarJanela
     });
   }
@@ -156,6 +169,7 @@
 
   Object.assign(DB, {
     recarregarPresencas,
+    limparPresencasRemotas,
     checkinRemoto,
     registrarParticipanteAvulsoRemoto,
     validarPresencaRemota,

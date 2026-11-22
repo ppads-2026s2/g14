@@ -201,7 +201,7 @@ Views.admin_checkin = function () {
       const formAvulso = UI.$('#ckFormAvulso', root);
 
       if (formAvulso) {
-        formAvulso.onsubmit = function (evento) {
+        formAvulso.onsubmit = async function (evento) {
           evento.preventDefault();
 
           const dados = {
@@ -212,27 +212,31 @@ Views.admin_checkin = function () {
 
           const excecao = UI.$('#ckExcecao', root);
 
-          const resultado = App.pode('presencas')
-            ? DB.registrarParticipanteAvulso(
-                atvId,
-                dados,
-                App.usuario.id,
-                { ignorarJanela: !!excecao?.checked }
-              )
-            : {
-                ok: false,
-                msg: 'Sem permissão para registrar presença.'
-              };
+          const botao = formAvulso.querySelector('button[type="submit"]');
+          botao.disabled = true;
+          let resultado;
+          try {
+            resultado = App.pode('presencas') && App.usuario
+              ? await DB.registrarParticipanteAvulsoRemoto(atvId, dados, App.usuario.id,
+                  { ignorarJanela: !!excecao?.checked })
+              : { ok: false, msg: 'Sem permissão para registrar presença.' };
+          } catch (erro) {
+            resultado = { ok: false, msg: erro.message };
+          } finally {
+            botao.disabled = false;
+          }
 
           const box = UI.$('#ckAvResultado', root);
+          const mensagem = resultado.msg || (resultado.ok
+            ? 'Presença confirmada pelo Supabase.' : 'Não foi possível confirmar a presença.');
 
           box.innerHTML =
             '<div class="alert ' +
             (resultado.ok ? 'ok' : 'danger') +
-            '">' + E(resultado.msg) + '</div>';
+            '">' + E(mensagem) + '</div>';
 
           UI.toast(
-            resultado.msg,
+            mensagem,
             resultado.ok ? 'ok' : 'danger'
           );
           if (resultado.ok) {
@@ -245,13 +249,30 @@ Views.admin_checkin = function () {
       if (UI.$('#ckValidar', root)) UI.$('#ckValidar', root).onclick = () => executar(campo.value);
       if (campo) campo.onkeydown = e => { if (e.key === 'Enter') executar(campo.value); };
       UI.$$('[data-sim]', root).forEach(b => b.onclick = () => { campo.value = b.dataset.sim; executar(b.dataset.sim); });
-      UI.$$('[data-valpres]', root).forEach(b => b.onclick = () => {
-        DB.validarPresenca(b.dataset.valpres, App.usuario.id);
-        UI.toast('Presença validada.', 'ok'); App.render();
+      UI.$$('[data-valpres]', root).forEach(b => b.onclick = async () => {
+        const presenca = DB.presencasDaAtividade(atvId).find(p => p.id === b.dataset.valpres);
+        if (!presenca) return;
+        if (presenca.bancoId) {
+          const r = await DB.validarPresencaRemota(presenca.bancoId);
+          UI.toast(r.msg || (r.ok ? 'Presença validada.' : 'Validação recusada.'), r.ok ? 'ok' : 'danger');
+          if (r.ok) App.render();
+          return;
+        }
+        if (DB.validarPresenca(presenca.id, App.usuario.id)) {
+          UI.toast('Presença validada.', 'ok'); App.render();
+        }
       });
-      if (UI.$('#ckValidarTodas', root)) UI.$('#ckValidarTodas', root).onclick = () => {
-        const n = DB.validarTodasPresencas(atvId, App.usuario.id);
-        UI.toast(n + ' presença(s) validada(s).', 'ok'); App.render();
+      if (UI.$('#ckValidarTodas', root)) UI.$('#ckValidarTodas', root).onclick = async () => {
+        const pendentes = DB.presencasDaAtividade(atvId).filter(p => !p.validada);
+        if (pendentes.some(p => p.bancoId)) {
+          const r = await DB.validarTodasPresencasRemotas(atvId);
+          if (!r.ok) return UI.toast(r.msg || 'Validação recusada.', 'danger');
+          UI.toast(r.msg || 'Validação confirmada no Supabase.', 'ok');
+        }
+        const locais = pendentes.filter(p => !p.bancoId);
+        locais.forEach(p => DB.validarPresenca(p.id, App.usuario.id));
+        if (locais.length) UI.toast(locais.length + ' presença(s) local(is) validada(s).', 'ok');
+        App.render();
       };
       if (UI.$('#ckCsv', root)) UI.$('#ckCsv', root).onclick = () => {
         const linhas = [['Nome', 'RA', 'E-mail', 'Horário do check-in', 'Método', 'Registrada por', 'Validada']];

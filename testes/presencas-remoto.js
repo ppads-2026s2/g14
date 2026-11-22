@@ -16,7 +16,8 @@ const tabelas = {
     metodo: 'qr', horario: '2026-11-22T19:00:00-03:00', validada: false }]
 };
 let autenticado = true;
-let chamadas = [];
+const chamadas = [];
+let recusarAvulso = false;
 let aprovacoes = 0;
 function verificar(nome, passou) {
   if (!passou) throw new Error(nome);
@@ -31,6 +32,12 @@ globalThis.supabaseClient = {
   } }),
   rpc: async (nome, opcoes) => {
     chamadas.push([nome, opcoes]);
+    if (nome === 'registrar_presenca_avulso') {
+      if (recusarAvulso) return { error: { message: 'Sem permissão na atividade' } };
+      tabelas.presenca.push({ id: 'uuid-avulso', atividade_id: opcoes.p_atividade, usuario_id: null,
+        inscricao_id: null, metodo: 'avulso', nome_avulso: opcoes.p_nome, email_avulso: opcoes.p_email,
+        ra_avulso: opcoes.p_ra, horario: '2026-11-22T19:00:00-03:00', validada: true });
+    }
     if (nome === 'validar_presenca_remota') tabelas.presenca[0].validada = true;
     return { data: { ok: true } };
   }
@@ -38,6 +45,7 @@ globalThis.supabaseClient = {
 
 (async () => {
   await DB.sincronizarSupabase();
+  DB.state().presencas = [];
   const qr = await DB.checkinRemoto('A1', 'FCI-ABCD-1234', 'qr');
   verificar('QR encaminha identificador, método e UUID da atividade', qr.ok &&
     chamadas[0][0] === 'registrar_presenca_inscrito' && chamadas[0][1].p_atividade === 'uuid-a1' &&
@@ -46,9 +54,31 @@ globalThis.supabaseClient = {
   verificar('presença do Supabase é vinculada aos IDs locais', presenca.atividadeId === 'A1' && presenca.usuarioId === 'U1');
   verificar('validação remota atualiza a presença local',
     (await DB.validarPresencaRemota(presenca.id)).ok && DB.state().presencas[0].validada);
+  const dados = { nome: ' Pessoa Avulsa ', email: '', ra: ' RA-TESTE ' };
+  const avulso = await DB.registrarParticipanteAvulsoRemoto('A1', dados, 'U1', { ignorarJanela: true });
+  const [rpc, args] = chamadas.at(-1);
+  verificar('avulso envia os argumentos esperados', avulso.ok &&
+    rpc === 'registrar_presenca_avulso' && args.p_atividade === 'uuid-a1' && args.p_nome === 'Pessoa Avulsa' &&
+    args.p_email === null && args.p_ra === 'RA-TESTE' && args.p_ignorar_janela && !('p_operador' in args));
+  const registrada = DB.presencasDaAtividade('A1').find(p => p.bancoId === 'uuid-avulso');
+  verificar('avulso aparece na atividade sem inscrição ou conta',
+    registrada?.avulso.nome === 'Pessoa Avulsa' && !registrada.inscricaoId && !registrada.usuarioId);
+  recusarAvulso = true;
+  const anteriores = DB.state().presencas.length;
+  const recusada = await DB.registrarParticipanteAvulsoRemoto('A1', dados, 'U1');
+  verificar('recusa do banco não cria presença local', !recusada.ok && DB.state().presencas.length === anteriores);
+  const antesInvalida = chamadas.length;
+  verificar('identificação inválida não chama o banco',
+    !(await DB.registrarParticipanteAvulsoRemoto('A1', { nome: 'Pessoa' }, 'U1')).ok && chamadas.length === antesInvalida);
+  DB.state().presencas.push({ id: 'local-teste' });
+  await DB.recarregarPresencas();
+  verificar('recarregar preserva entradas locais e não duplica remotas',
+    DB.state().presencas.filter(p => p.bancoId === 'uuid-avulso').length === 1 &&
+    DB.state().presencas.some(p => p.id === 'local-teste'));
   autenticado = false;
   await DB.recarregarPresencas();
-  verificar('sem sessão, a lista de presenças é limpa', DB.state().presencas.length === 0);
+  verificar('sem sessão, são removidas as presenças remotas',
+    DB.state().presencas.length === 1 && DB.state().presencas[0].id === 'local-teste');
   console.log(aprovacoes + ' aprovados, 0 falhas');
 })().catch(erro => {
   console.error('✗ ' + erro.message);

@@ -38,11 +38,8 @@
       delete snapshot[k];
     });
 
-    // Mantém as presenças no armazenamento local
-    // enquanto a integração ao Supabase não estiver pronta.
-    snapshot.presencas = Array.isArray(S.presencas)
-      ? S.presencas
-      : [];
+    // Presenças do Supabase são mantidas somente em memória.
+    snapshot.presencas = Array.isArray(S.presencas) ? S.presencas.filter(p => !p.bancoId) : [];
 
     try {
       localStorage.setItem(KEY, JSON.stringify(snapshot));

@@ -56,5 +56,18 @@ try{ var lg=telaLogin();
   try{ Views.catalogo({}).html(); ok++; }catch(e){ err++; print('  ✗ filtro '+p+' → '+e); }
 });
 
+try {
+  const avulso = { id: 'p-avulsa', bancoId: 'uuid-p-avulsa', atividadeId: 'A4', usuarioId: null,
+    inscricaoId: null, metodo: 'avulso', avulso: { nome: 'Pessoa Avulsa Teste' }, validada: true };
+  DB.state().presencas.push(avulso);
+  App.aba = 'participantes';
+  App.relBusca = 'Pessoa Avulsa Teste';
+  const html = Views.admin_relatorios().html();
+  if (!html.includes('Presenças sem inscrição') || !html.includes(avulso.avulso.nome)) {
+    throw new Error('presença avulsa não aparece no relatório nominal');
+  }
+  ok++;
+} catch (e) { err++; print('  ✗ relatório de presença avulsa → ' + e); }
+
 avisos.slice(0,8).forEach(function(a){ print('  ⚠ '+a); });
 print('\n'+ok+' renderizações sem erro, '+err+' falhas, '+avisos.length+' avisos');

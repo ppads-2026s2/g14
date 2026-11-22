@@ -12,4 +12,26 @@ WHERE n.nspname = 'public' AND p.prokind = 'f' AND p.proname IN (
  'registrar_presenca_inscrito', 'registrar_presenca_avulso', 'validar_presenca_remota',
  'validar_todas_presencas_remotas', 'remover_presenca_remota'
 ) ORDER BY 1, 2;
+
+-- Confere se o esquema permite avulsos, sem selecionar registros de presença.
+SELECT column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name = 'presenca'
+ORDER BY ordinal_position;
+
+SELECT conname, pg_get_constraintdef(oid) AS definicao
+FROM pg_constraint WHERE conrelid = to_regclass('public.presenca')
+ORDER BY conname;
+
+SELECT c.relrowsecurity AS rls, c.relforcerowsecurity AS rls_forcada, r.papel,
+       has_table_privilege(r.papel, c.oid, 'SELECT') AS select_tabela,
+       has_any_column_privilege(r.papel, c.oid, 'SELECT') AS select_alguma_coluna
+FROM pg_class c CROSS JOIN (VALUES ('anon'), ('authenticated')) r(papel)
+WHERE c.oid = to_regclass('public.presenca')
+ORDER BY r.papel;
+
+SELECT policyname, permissive, roles, cmd, qual, with_check
+FROM pg_policies WHERE schemaname = 'public' AND tablename = 'presenca'
+ORDER BY policyname;
+
 ROLLBACK;

@@ -13,6 +13,7 @@ Object.assign(App, {
   async restaurarSessao() {
     this.usuario = null;
     DB.state().sessaoId = null;
+    DB.limparPresencasRemotas?.();
     DB.saveLocal();
 
     const { data, error } = await supabaseClient.auth.getUser();
@@ -27,6 +28,13 @@ Object.assign(App, {
     this.usuario = usuario;
     DB.state().sessaoId = usuario.id;
     DB.saveLocal();
+    if (['professor', 'organizador'].includes(usuario.perfil) && DB.recarregarPresencas) {
+      try {
+        await DB.recarregarPresencas();
+      } catch (erro) {
+        UI.toast('Não foi possível carregar presenças do Supabase.', 'warn', erro.message);
+      }
+    }
     return usuario;
   },
 
@@ -157,6 +165,7 @@ Object.assign(App, {
       DB.state().sessaoId = null;
       DB.saveLocal();
 
+      DB.limparPresencasRemotas?.();
       UI.limparAvisoPersistencia?.();
       this.alertaDispensado = {};
       this.render();
