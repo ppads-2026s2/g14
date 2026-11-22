@@ -69,6 +69,7 @@ Views.minhas = function (params) {
           h += '</tbody></table></div>';
         }
         h += '</div></div>';
+        h += blocoMinhasParticipacoesEad(u);
       }
 
       if (aba === 'cracha') {

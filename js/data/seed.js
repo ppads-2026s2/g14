@@ -290,13 +290,25 @@
     return {
       versao: 7, usuarios, locais, eventos, atividades,
       inscricoes, presencas, certificados, voluntarios, evidencias, avisos, registrosAcManuais,
+      transmissoes: transmissoesIniciais(), recusasEad: [], tentativasEad: {},
       relogio: null,
       log: [{ id: uid('LG'), quando: '2026-08-24T09:00', usuarioId: 'U1', acao: 'Base de demonstração carregada' }],
       sessaoId: null
     };
   }
 
+  /* Atividades transmitidas ao vivo pela TV Mackenzie no YouTube, com registro EaD habilitado.
+     O link é o do canal; a organização troca pelo link da transmissão de cada atividade. */
+  function transmissoesIniciais() {
+    const canal = 'https://www.youtube.com/@TVMackenzie/live';
+    return [
+      { atividadeId: 'A4',  ativa: true, url: canal, codigo: 'CIBER26', atualizadaPor: 'U3', atualizadaEm: '2026-08-20T10:00' },
+      { atividadeId: 'A9',  ativa: true, url: canal, codigo: 'STI2026', atualizadaPor: 'U2', atualizadaEm: '2026-08-20T10:00' },
+      { atividadeId: 'A10', ativa: true, url: canal, codigo: 'IAGEN26', atualizadaPor: 'U2', atualizadaEm: '2026-08-20T10:00' }
+    ];
+  }
+
   Object.assign(DB, {
-    HOJE, seed
+    HOJE, seed, transmissoesIniciais
   });
 })(DB);

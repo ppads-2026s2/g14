@@ -13,7 +13,7 @@ var telas=[['catalogo',{}],['evento',{id:'E2'}],['evento',{id:'E1'}],['atividade
  ['atividade',{id:'A6'}],['atividade',{id:'A7'}],['minhas',{}],['avisos',{}],
  ['certificado',{id:DB.state().certificados[0].id}],
  ['admin_locais',{}],['admin_agenda',{}],['admin_eventos',{}],['admin_inscricoes',{id:'A5'}],
- ['admin_inscricoes',{id:'A7'}],['admin_checkin',{}],['admin_certificados',{}],['admin_ac',{}],
+ ['admin_inscricoes',{id:'A7'}],['admin_checkin',{}],['admin_ead',{}],['admin_ead',{id:'A5'}],['admin_certificados',{}],['admin_ac',{}],
  ['admin_evidencias',{}],['admin_dashboard',{}],['admin_relatorios',{}]];
 var abas={ minhas:['inscricoes','cracha','certificados','ac'],
            admin_ac:['consolidado','voluntarios','lancamentos'],

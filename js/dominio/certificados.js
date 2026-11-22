@@ -9,7 +9,7 @@
      ============================================================ */
   function emitirCertificados(atvId) {
     const atv = atividade(atvId);
-    const res = { emitidos: 0, jaExistiam: 0, semPresenca: 0, pendentesValidacao: 0, erro: null };
+    const res = { emitidos: 0, emitidosEad: 0, jaExistiam: 0, semPresenca: 0, pendentesValidacao: 0, erro: null };
     if (!atv) return res;
     // US17 — carga horária é campo obrigatório do certificado
     if (!atv.cargaHoraria || Number(atv.cargaHoraria) <= 0) {
@@ -17,8 +17,22 @@
       return res;
     }
 
+    function emitir(usuarioId) {
+      state().certificados.push({
+        id: uid('C'), codigo: codigoCertificado(),  // RN10 — identificador único
+        atividadeId: atvId, usuarioId,
+        emitidoEm: iso(new Date()), cargaHoraria: atv.cargaHoraria, revogado: false
+      });
+      notificar(usuarioId, { tipo: 'certificado', titulo: 'Certificado disponível',
+        texto: 'Seu certificado de "' + atv.titulo + '" (' + atv.cargaHoraria + 'h) já pode ser baixado.',
+        rota: '#/minhas', atividadeId: atv.id });
+      res.emitidos++;
+    }
+
+    const tratados = {};
     inscricoesDaAtividade(atvId).forEach(ins => {
       if (ins.status === 'cancelada' || ins.status === 'espera') return;
+      tratados[ins.usuarioId] = true;
       const presente = temPresencaValidada(atvId, ins.usuarioId);
       // RN09 — somente com presença registrada E validada (salvo regra explícita da atividade)
       if (!presente && atv.exigePresencaParaCertificado) {
@@ -26,16 +40,17 @@
         return;
       }
       if (certificadoDe(atvId, ins.usuarioId)) { res.jaExistiam++; return; }
-      state().certificados.push({
-        id: uid('C'), codigo: codigoCertificado(),  // RN10 — identificador único
-        atividadeId: atvId, usuarioId: ins.usuarioId,
-        emitidoEm: iso(new Date()), cargaHoraria: atv.cargaHoraria, revogado: false
-      });
+      emitir(ins.usuarioId);
       if (ins.status === 'confirmada') ins.status = 'concluida';
-      notificar(ins.usuarioId, { tipo: 'certificado', titulo: 'Certificado disponível',
-        texto: 'Seu certificado de "' + atv.titulo + '" (' + atv.cargaHoraria + 'h) já pode ser baixado.',
-        rota: '#/minhas', atividadeId: atv.id });
-      res.emitidos++;
+    });
+
+    /* Participação EaD: quem acompanhou pela transmissão não ocupa vaga na sala e pode
+       não ter inscrição — o certificado sai da própria participação, desde que validada. */
+    state().presencas.filter(p => p.atividadeId === atvId && p.metodo === 'ead' && !tratados[p.usuarioId]).forEach(p => {
+      if (!p.validada) { res.pendentesValidacao++; return; }
+      if (certificadoDe(atvId, p.usuarioId)) { res.jaExistiam++; return; }
+      emitir(p.usuarioId);
+      res.emitidosEad++;
     });
     save();
     if (res.emitidos) log(res.emitidos + ' certificado(s) emitido(s) para "' + atv.titulo + '"');
