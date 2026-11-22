@@ -5,6 +5,8 @@
 Object.assign(App, {
   /* ---------- render ---------- */
   render(preservarFoco) {
+    // Um novo render remove a estação de leitura: libera a câmera antes.
+    if (typeof LeitorCheckin !== 'undefined') LeitorCheckin.parar();
     const raiz = document.getElementById('root');
     const focado = preservarFoco && document.activeElement ? document.activeElement.id : null;
     const posCursor = focado && document.activeElement.selectionStart;
