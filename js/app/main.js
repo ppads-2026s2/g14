@@ -9,11 +9,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     App.usuario = null;
     DB.state().sessaoId = null;
 
-    // Primeiro sincroniza os dados.
-    await DB.sincronizarSupabase();
-
-    // Depois recupera a identidade autenticada pelo Supabase.
-    await App.restaurarSessao();
+    // Visitantes abrem a tela de acesso sem consultar dados protegidos.
+    const { data } = await supabaseClient.auth.getUser();
+    if (data?.user?.id) {
+      await DB.sincronizarSupabase();
+      await App.restaurarSessao();
+    } else {
+      DB.saveLocal();
+    }
 
     // Por último, inicializa a interface.
     App.iniciar();
