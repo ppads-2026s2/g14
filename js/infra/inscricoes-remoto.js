@@ -145,8 +145,22 @@
      (código síncrono). Aqui esse marcador é levado ao banco junto com a gravação
      das demais entidades.
      ------------------------------------------------------------------ */
-  const pendentesLocais = () => new Set(state().inscricoes
-    .filter(i => i.bancoId && i.reconfirmacaoPendente).map(i => i.bancoId));
+    const pendentesLocais = () => {
+    const inscricoes = state()?.inscricoes;
+
+    if (!Array.isArray(inscricoes)) {
+      console.warn(
+        'Lista local de inscrições indisponível para reconfirmação.'
+      );
+      return new Set();
+    }
+
+    return new Set(
+      inscricoes
+        .filter(i => i && i.bancoId && i.reconfirmacaoPendente)
+        .map(i => i.bancoId)
+    );
+  };
   let baseReconfirmacao = new Set();
 
   async function persistirReconfirmacoes() {

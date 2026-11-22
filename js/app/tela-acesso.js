@@ -53,6 +53,45 @@ function telaLogin() {
           '<p class="txt-sub" style="margin-top:9px">Senha de demonstração: <b>' + DB.SENHA_DEMO + '</b>.</p>' +
         '</div>' +
       '</details>' +
+
+      /* Cadastro de novos alunos */
+      '<details style="margin-top:16px">' +
+        '<summary class="txt-sub" style="cursor:pointer">Criar minha conta</summary>' +
+        '<form id="cadForm" style="margin-top:14px">' +
+
+          '<div id="cadErro"></div>' +
+
+          '<div class="field">' +
+            '<label for="cadNome">Nome completo</label>' +
+            '<input id="cadNome" type="text" maxlength="150" required>' +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="cadEmail">E-mail</label>' +
+            '<input id="cadEmail" type="email" required>' +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="cadRA">RA</label>' +
+            '<input id="cadRA" type="text" maxlength="30" required>' +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="cadSenha">Criar senha</label>' +
+            '<input id="cadSenha" type="password" minlength="8" required>' +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="cadConfirmar">Confirmar senha</label>' +
+            '<input id="cadConfirmar" type="password" minlength="8" required>' +
+          '</div>' +
+
+          '<button class="btn btn-dark btn-block" id="cadCriar" type="submit">' +
+            'Criar minha conta' +
+          '</button>' +
+
+        '</form>' +
+      '</details>' +
       '<details style="margin-top:8px"><summary class="txt-sub" style="cursor:pointer">Trocar rapidamente de aluno</summary>' +
       '<div class="field" style="margin-top:10px"><select id="outroUsuario">' + UI.optUsuarios(null, 'aluno') + '</select></div>' +
       '<button class="btn btn-block" id="entrarOutro">Entrar</button></details>' +
@@ -87,25 +126,190 @@ function montarSemPerfil(raiz) {
 }
 
 function montarLogin(raiz) {
-  raiz.querySelectorAll('[data-entrar]').forEach(b => b.onclick = () => App.entrar(b.dataset.entrar));
-  const bt = document.getElementById('entrarOutro');
-  if (bt) bt.onclick = () => App.entrar(document.getElementById('outroUsuario').value);
+  
+  /* Seleção de perfis demonstrativos */
+  const selecionarDemo = (usuarioId) => {
+    const usuario = DB.usuario(usuarioId);
+    const campoEmail = raiz.querySelector('#logEmail');
+    const campoSenha = raiz.querySelector('#logSenha');
 
-  const entrar = () => {
-    const r = App.entrarComCredenciais(
-      document.getElementById('logEmail').value,
-      document.getElementById('logSenha').value);
-    if (!r.ok) {
-      // mensagem única: não revela se o e-mail existe ou se a senha está errada
-      document.getElementById('logErro').innerHTML = UI.alerta('danger', UI.esc(r.msg));
-      document.getElementById('logSenha').value = '';
-      document.getElementById('logSenha').focus();
+    if (!usuario || !campoEmail || !campoSenha) return;
+
+    // Abre o formulário de login.
+    const painelLogin = campoEmail.closest('details');
+
+    if (painelLogin) {
+      painelLogin.open = true;
+    }
+
+    campoSenha.value = '';
+
+    // Somente contas vinculadas ao Supabase Auth
+    // podem ser utilizadas para autenticação.
+    if (usuario.authUserId) {
+      campoEmail.value = usuario.email;
+      campoSenha.focus();
+    } else {
+      campoEmail.value = '';
+
+      UI.toast(
+        'Este perfil demonstrativo ainda precisa de uma conta de acesso.',
+        'warn'
+      );
+
+      campoEmail.focus();
     }
   };
+
+  raiz.querySelectorAll('[data-entrar]').forEach(botao => {
+    botao.onclick = () => selecionarDemo(botao.dataset.entrar);
+  });
+
+  const bt = raiz.querySelector('#entrarOutro');
+
+  if (bt) {
+    bt.onclick = () => {
+      const seletor = raiz.querySelector('#outroUsuario');
+
+      if (seletor) {
+        selecionarDemo(seletor.value);
+      }
+    };
+  }
+  
+const entrar = async () => {
+  const email = raiz.querySelector('#logEmail');
+  const senha = raiz.querySelector('#logSenha');
+  const botao = raiz.querySelector('#logEntrar');
+  const caixaErro = raiz.querySelector('#logErro');
+
+  if (!email || !senha || !botao || botao.disabled) return;
+
+  if (!email.value.trim() || !senha.value) {
+    caixaErro.innerHTML = UI.alerta(
+      'warn',
+      'Informe o e-mail e a senha.'
+    );
+    return;
+  }
+
+  botao.disabled = true;
+  botao.textContent = 'Entrando...';
+  caixaErro.innerHTML = '';
+
+  try {
+    const resultado = await App.entrarComSupabase(
+      email.value,
+      senha.value
+    );
+
+    if (!resultado.ok) {
+      caixaErro.innerHTML = UI.alerta(
+        'danger',
+        UI.esc(resultado.msg)
+      );
+
+      senha.value = '';
+      senha.focus();
+    }
+
+  } catch (erro) {
+    caixaErro.innerHTML = UI.alerta(
+      'danger',
+      'Não foi possível realizar o login.'
+    );
+
+    console.error('Erro de autenticação:', erro);
+
+  } finally {
+    if (botao.isConnected) {
+      botao.disabled = false;
+      botao.textContent = 'Entrar';
+    }
+  }
+};
   const be = document.getElementById('logEntrar');
   if (be) be.onclick = entrar;
   ['logEmail', 'logSenha'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.onkeydown = e => { if (e.key === 'Enter') entrar(); };
   });
+
+  /* Cadastro de novos alunos pelo Supabase Auth */
+  const cadForm = raiz.querySelector('#cadForm');
+
+  if (cadForm) {
+    cadForm.onsubmit = async (evento) => {
+      evento.preventDefault();
+
+      const nome = raiz.querySelector('#cadNome').value.trim();
+      const email = raiz.querySelector('#cadEmail').value.trim().toLowerCase();
+      const ra = raiz.querySelector('#cadRA').value.trim().toUpperCase();
+      const senha = raiz.querySelector('#cadSenha').value;
+      const confirmar = raiz.querySelector('#cadConfirmar').value;
+
+      const resultado = raiz.querySelector('#cadErro');
+      const botao = raiz.querySelector('#cadCriar');
+
+      if (nome.length < 3) {
+        resultado.innerHTML = UI.alerta('danger', 'Informe seu nome completo.');
+        return;
+      }
+
+      if (!/^[A-Z0-9-]{4,30}$/.test(ra)) {
+        resultado.innerHTML = UI.alerta('danger', 'Informe um RA válido, com 4 a 30 caracteres.');
+        return;
+      }
+
+      if (senha.length < 8) {
+        resultado.innerHTML = UI.alerta('danger', 'A senha deve ter pelo menos 8 caracteres.');
+        return;
+      }
+
+      if (senha !== confirmar) {
+        resultado.innerHTML = UI.alerta('danger', 'As senhas não coincidem.');
+        return;
+      }
+
+      botao.disabled = true;
+      botao.textContent = 'Cadastrando...';
+
+      try {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password: senha,
+          options: {
+            data: {
+              nome: nome,
+              ra: ra
+            }
+          }
+        });
+
+        if (error) throw error;
+
+        // O login definitivo ainda será implementado.
+        if (data?.session) {
+          await supabaseClient.auth.signOut();
+        }
+
+        resultado.innerHTML = UI.alerta(
+          'ok',
+          'Solicitação de cadastro recebida. Se a confirmação por e-mail estiver ativada, confira sua caixa de entrada.'
+        );
+
+        cadForm.reset();
+
+      } catch (erro) {
+        resultado.innerHTML = UI.alerta(
+          'danger',
+          UI.esc('Não foi possível concluir o cadastro: ' + erro.message)
+        );
+
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Criar minha conta';
+      }
+    };
+  }
 }
