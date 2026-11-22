@@ -33,7 +33,7 @@ globalThis.supabaseClient = {
   rpc: async (nome, opcoes) => {
     chamadas.push([nome, opcoes]);
     if (nome === 'registrar_presenca_avulso') {
-      if (recusarAvulso) return { error: { message: 'Sem permissão na atividade' } };
+      if (recusarAvulso) return { data: { ok: false, msg: 'Sem permissão na atividade' }, error: null };
       tabelas.presenca.push({ id: 'uuid-avulso', atividade_id: opcoes.p_atividade, usuario_id: null,
         inscricao_id: null, metodo: 'avulso', nome_avulso: opcoes.p_nome, email_avulso: opcoes.p_email,
         ra_avulso: opcoes.p_ra, horario: '2026-11-22T19:00:00-03:00', validada: true });
@@ -66,7 +66,7 @@ globalThis.supabaseClient = {
   recusarAvulso = true;
   const anteriores = DB.state().presencas.length;
   const recusada = await DB.registrarParticipanteAvulsoRemoto('A1', dados, 'U1');
-  verificar('recusa do banco não cria presença local', !recusada.ok && DB.state().presencas.length === anteriores);
+  verificar('recusa do banco não cria presença local', recusada.ok === false && recusada.msg === 'Sem permissão na atividade' && DB.state().presencas.length === anteriores);
   const antesInvalida = chamadas.length;
   verificar('identificação inválida não chama o banco',
     !(await DB.registrarParticipanteAvulsoRemoto('A1', { nome: 'Pessoa' }, 'U1')).ok && chamadas.length === antesInvalida);

@@ -31,3 +31,13 @@ O cliente envia UUIDs para atividade/presença, booleano para ignorar a janela e
 - Sem alterar registros: conferir o catálogo, o bloqueio anônimo com consulta de zero linhas, a tela de login e os JavaScripts servidos. Com sessões de teste já autenticadas, usar somente SELECT para verificar acesso próprio e restrições entre aluno, professor e organizador. Verificar assinatura das RPCs pelo catálogo, sem invocá-las.
 - Em homologação com registros descartáveis e autorização: validar inscrição e cancelamento, QR/NFC, presença avulsa, validação e CRUD. Testar EaD, certificados, restauração e encerramento de sessão. Em produção, reservar escrituras para um ensaio explicitamente autorizado.
 - Abrir PR de revisão para main somente após autorização de push e criação do PR. Confirmar permissões de banco e origem da publicação antes do merge. Se o merge disparar deploy automático, autorizar ambos juntos.
+
+## Homologação de presença avulsa na Vercel
+
+O catálogo informado pela equipe confirma a assinatura da RPC e os IDs nulos para avulsos. Em homologação, comparar o corpo instalado com o exportador de auditoria, confirmar dependências e grants e aplicar a migration de autorização como proprietário da RPC. A função pública exige vínculo em evento_organizador para organizadores. Somente professores podem ignorar a janela no check-in avulso. A migration preserva a implementação existente em schema privado e mantém a interface da RPC.
+
+Antes de aplicar, guardar a definição, proprietário e ACL originais com o exportador. Para reverter, em uma transação, remover a nova função pública, mover a função original de ppads_presenca_interna para public, restaurar a ACL capturada e remover o schema vazio. A reversão restaura a regra anterior de autorização.
+
+1. Usar um preview da Vercel do commit candidato ligado ao Supabase de homologação. Conferir que index.html carrega presencas-remoto.js antes de checkin.js. Abrir /#/admin/checkin com um professor ou organizador vinculado e selecionar uma atividade de teste em janela válida.
+2. Registrar uma pessoa fictícia sem inscrição, com nome e RA ou e-mail de teste. Confirmar sucesso da RPC e uma única linha com selo SEM INSCRIÇÃO. Recarregar o navegador, preservar a sessão e confirmar que a linha permanece na atividade, no CSV de presença e na seção Presenças sem inscrição do relatório nominal com perfil autorizado.
+3. Repetir com organizador de outro evento, com aluno e com organizador vinculado solicitando exceção de horário. Esperar recusa sem novo registro e sem mensagem de sucesso. Fora da janela, verificar a recusa sem exceção e o sucesso da exceção para professor, sempre com dados descartáveis distintos.
