@@ -2,6 +2,7 @@
    F04 — Formulários de evento e de atividade
    ============================================================ */
 function formEvento(ev) {
+  let idSalvo = ev?.id;
   const novo = !ev;
   UI.modal({
     titulo: novo ? 'Novo evento' : 'Editar evento',
@@ -116,8 +117,8 @@ function formEvento(ev) {
       if (!g('#eTit')) return UI.toast('Informe o título do evento.', 'danger');
       if (!g('#eIni') || !g('#eFim')) return UI.toast('Informe o período do evento.', 'danger');
       if (g('#eFim') < g('#eIni')) return UI.toast('O término deve ser posterior ao início.', 'danger');
-      DB.salvarEvento({
-        id: novo ? undefined : ev.id, titulo: g('#eTit'), sigla: g('#eSig') || 'EV',
+      const alvo = DB.salvarEvento({
+        id: idSalvo, titulo: g('#eTit'), sigla: g('#eSig') || 'EV',
         descricao: g('#eDesc'),
         dataInicio: !novo && g('#eIni') === UI.paraInputData(ev.dataInicio) ? ev.dataInicio : g('#eIni'),
         dataFim: !novo && g('#eFim') === UI.paraInputData(ev.dataFim) ? ev.dataFim : g('#eFim'),
@@ -125,13 +126,14 @@ function formEvento(ev) {
         voluntariadoHabilitado: ov.querySelector('#eVol').checked,
         organizadorId: g('#eOrg'), status: g('#eSt'), publico: g('#ePub'), cor: g('#eCor') || '#a8141f'
       });
-      const alvo = novo ? DB.state().eventos[DB.state().eventos.length - 1] : ev;
+      idSalvo = alvo.id;
       DB.definirOrganizadores(alvo.id, orgs);
 
       let msgVol = null;
       if (novosVol.length) {
         const r = DB.salvarVoluntariosEmLote(novosVol.map(v => Object.assign({ eventoId: alvo.id }, v)));
         msgVol = r.erro ? r.erro : r.registrados + ' voluntário(s) inscrito(s).';
+        if (!r.erro) novosVol.length = 0;
       }
       if (!(await UI.persistirSupabase())) return;
       UI.fecharModal(); UI.toast('Evento salvo.', 'ok', msgVol); App.render();
@@ -141,9 +143,10 @@ function formEvento(ev) {
 }
 
 function formAtividade(a, pre) {
+  let idSalvo = a?.id;
   const novo = !a;
   const d = Object.assign({
-    eventoId: DB.state().eventos[1].id, titulo: '', descricao: '', categoria: 'palestra',
+    eventoId: (DB.state().eventos[1] || DB.state().eventos[0])?.id, titulo: '', descricao: '', categoria: 'palestra',
     modalidade: 'presencial', localId: 'L2', link: '', inicio: '', fim: '', vagas: '',
     cargaHoraria: 2, filaHabilitada: true, permiteCancelamento: true, convidados: '',
     exigePresencaParaCertificado: true, apo: false
@@ -260,7 +263,8 @@ function formAtividade(a, pre) {
         if (probs.length) return UI.toast('Corrija os conflitos antes de salvar.', 'danger', probs[0].msg);
 
         const gravar = async () => {
-          const r = DB.salvarAtividade(dd);
+          const r = DB.salvarAtividade(Object.assign(dd, { id: idSalvo }));
+          idSalvo = r.atividade.id;
           if (!(await UI.persistirSupabase())) return;
           UI.fecharModal();
           if (r.mudancas.length && r.notificados)

@@ -81,12 +81,13 @@ function ligarNavegacao(raiz) {
       async () => {
         try {
           // A restauração dos dados locais não pode forjar outro login.
-          DB.reset();
+          await DB.aguardarPersistencia().catch(() => {});
+          const { entidades } = await DB.sincronizarSupabase({ descartarPendencias: true });
+          DB.reset(entidades);
+          UI.limparAvisoPersistencia();
           App.usuario = null;
           DB.state().sessaoId = null;
-          DB.save();
-
-          await DB.sincronizarSupabase();
+          DB.saveLocal();
           await App.restaurarSessao();
           App.alertaDispensado = {};
           App.render();
@@ -98,7 +99,7 @@ function ligarNavegacao(raiz) {
         } catch (erro) {
           App.usuario = null;
           DB.state().sessaoId = null;
-          DB.save();
+          DB.saveLocal();
           App.render();
           UI.toast('Não foi possível restaurar e validar a sessão.', 'danger',
             erro && erro.message);

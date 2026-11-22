@@ -115,10 +115,9 @@ function menuAtividade(a) {
       const bv = ov.querySelector('[data-addvol]');
       if (bv) bv.onclick = () => { UI.fecharModal(); formVoluntario(null, { eventoId: a.eventoId, atividadeId: a.id }); };
       const bl = ov.querySelector('[data-liberarlink]');
-      if (bl) bl.onclick = async () => {
-        const n = DB.liberarLinkAgora(a.id);
-        if (!(await UI.persistirSupabase())) return;
-        UI.fecharModal(); UI.toast('Link liberado.', 'ok', n + ' inscrito(s) avisado(s).'); App.render();
+      if (bl) bl.onclick = () => {
+        DB.liberarLinkAgora(a.id);
+        UI.fecharModal(); UI.toast('Link liberado nesta sessão.', 'ok'); App.render();
       };
     }
   });

@@ -67,6 +67,8 @@
     if (usos.length) return { erro: 'Não dá para excluir "' + l.nome + '": ' + usos.length +
       ' atividade(s) do histórico apontam para ele. Desative o local — ele deixa de aceitar novos ' +
       'agendamentos e o histórico continua legível.' };
+    (l.bloqueios || []).forEach(b => DB.solicitarExclusaoSupabase?.('bloqueio_local', b.id));
+    DB.solicitarExclusaoSupabase?.('local', id);
     state().locais = state().locais.filter(x => x.id !== id);
     save(); log('Local excluído: ' + l.nome);
     return { ok: true, nome: l.nome };
@@ -80,14 +82,16 @@
     if (dados.id) {
       const l = local(dados.id); Object.assign(l, dados); save(); log('Local atualizado: ' + l.nome); return l;
     }
-    const l = Object.assign({ id: uid('L'), bloqueios: [], ativo: true }, dados);
+    const l = Object.assign({ bloqueios: [], ativo: true }, dados, { id: uid('L') });
     s.locais.push(l); save(); log('Local cadastrado: ' + l.nome); return l;
   }
   function bloquearLocal(localId, inicio, fim, motivo) {
     const l = local(localId);
     l.bloqueios = l.bloqueios || [];
-    l.bloqueios.push({ id: uid('B'), inicio, fim, motivo });
+    const bloqueio = { id: uid('B'), inicio, fim, motivo };
+    l.bloqueios.push(bloqueio);
     save(); log('Indisponibilidade registrada em ' + l.nome);
+    return bloqueio;
   }
   function editarBloqueio(localId, bloqueioId, dados) {
     const l = local(localId);
@@ -99,6 +103,7 @@
   }
   function removerBloqueio(localId, bloqueioId) {
     const l = local(localId);
+    DB.solicitarExclusaoSupabase?.('bloqueio_local', bloqueioId);
     l.bloqueios = (l.bloqueios || []).filter(b => b.id !== bloqueioId); save();
   }
 
