@@ -94,7 +94,7 @@ Views.atividade = function (params) {
           h += '<div class="divider"></div>' +
             UI.alerta(pres.validada ? 'ok' : 'warn',
               pres.validada
-                ? 'Presença confirmada às <b>' + DB.fmtHora(pres.horario) + '</b> pela ' + (pres.metodo === 'nfc' ? 'carteirinha' : pres.metodo.toUpperCase()) + '.'
+                ? 'Presença confirmada às <b>' + DB.fmtHora(pres.horario) + '</b> pela ' + (pres.metodo === 'nfc' ? 'carteirinha' : (pres.metodo === 'ead' ? 'transmissão (EaD)' : pres.metodo.toUpperCase())) + '.'
                 : 'Presença registrada às <b>' + DB.fmtHora(pres.horario) + '</b>, <b>aguardando validação</b> do professor.');
           if (cert) h += '<a class="btn btn-dark btn-block" href="#/certificado/' + cert.id + '">Ver certificado</a>';
         }
@@ -115,6 +115,9 @@ Views.atividade = function (params) {
       }
       h += '</div></div>';
 
+      /* participação EaD — transmissão pela TV Mackenzie no YouTube */
+      h += blocoParticipacaoEad(a);
+
       h += '</div></div>';
       return h;
     },
@@ -130,7 +133,8 @@ Views.atividade = function (params) {
         App.render();
       };
       ligarReconfirmacao(root);
-      const bp = UI.$('[data-confirmar-presenca]', root);
+      ligarParticipacaoEad(root);
+      const bp =UI.$('[data-confirmar-presenca]', root);
       if (bp) bp.onclick = () => abrirConfirmacaoPresenca(bp.dataset.confirmarPresenca);
       const bc = UI.$('[data-cancelar]', root);
       if (bc) bc.onclick = () => UI.confirmar('Cancelar inscrição',

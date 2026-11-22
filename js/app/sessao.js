@@ -84,7 +84,7 @@ Object.assign(App, {
       };
     }
   },
-  
+
   /** US01 — entrada por credenciais institucionais. */
 
   async entrar(uId) {

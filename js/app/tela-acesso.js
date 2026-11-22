@@ -126,7 +126,7 @@ function montarSemPerfil(raiz) {
 }
 
 function montarLogin(raiz) {
-  
+
   /* Seleção de perfis demonstrativos */
   const selecionarDemo = (usuarioId) => {
     const usuario = DB.usuario(usuarioId);
@@ -176,7 +176,7 @@ function montarLogin(raiz) {
       }
     };
   }
-  
+
 const entrar = async () => {
   const email = raiz.querySelector('#logEmail');
   const senha = raiz.querySelector('#logSenha');

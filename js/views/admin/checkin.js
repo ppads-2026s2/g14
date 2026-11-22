@@ -62,7 +62,7 @@ Views.admin_checkin = function () {
       }
       h += '<label class="check"><input type="checkbox" id="ckExcecao"><span>Registrar <b>fora do horário</b> (exceção)</span></label>';
       h += '<button class="btn btn-primary btn-block" id="ckValidar">Validar e registrar presença</button>';
-      h += '<div id="ckResultado" style="margin-top:14px"></div>';      
+      h += '<div id="ckResultado" style="margin-top:14px"></div>';
       h += '</div></div>';
 
       /* Cadastro de participantes sem inscrição */
@@ -102,7 +102,7 @@ Views.admin_checkin = function () {
       if (!pres.length) h += UI.vazio('🚪', 'Nenhuma entrada registrada');
       else {
         h += '<ul class="tl">';
-      
+
       pres.forEach(p => {
         const u = p.avulso || DB.usuario(p.usuarioId);
 
@@ -150,7 +150,7 @@ Views.admin_checkin = function () {
               p.id + '">Validar</button>') +
 
           '</li>';
-      });  
+      });
         h += '</ul>';
       }
       h += '</div></div>';
@@ -196,7 +196,7 @@ Views.admin_checkin = function () {
         }
         setTimeout(() => App.render(), 900);
       };
-      
+
       /* Cadastro de participantes sem inscrição */
       const formAvulso = UI.$('#ckFormAvulso', root);
 
@@ -237,7 +237,7 @@ Views.admin_checkin = function () {
           );
           if (resultado.ok) {
             setTimeout(() => {
-              App.render(); 
+              App.render();
             }, 500);
           }
         };
@@ -255,7 +255,7 @@ Views.admin_checkin = function () {
       };
       if (UI.$('#ckCsv', root)) UI.$('#ckCsv', root).onclick = () => {
         const linhas = [['Nome', 'RA', 'E-mail', 'Horário do check-in', 'Método', 'Registrada por', 'Validada']];
-        
+
         DB.presencasDaAtividade(atvId).forEach(p => {
           const u = p.avulso || DB.usuario(p.usuarioId);
 
