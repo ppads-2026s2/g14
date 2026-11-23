@@ -16,7 +16,7 @@ function sec(n){ print('\n== '+n+' =='); }
 
 sec('Roteamento');
 [['#/catalogo','catalogo',undefined],['#/evento/E2','evento','E2'],['#/atividade/A4','atividade','A4'],
- ['#/minhas','minhas',undefined],['#/avisos','avisos',undefined],['#/admin/dashboard','admin_dashboard',undefined],
+ ['#/minhas','minhas',undefined],['#/minhas/ac','minhas','ac'],['#/avisos','avisos',undefined],['#/admin/dashboard','admin_dashboard',undefined],
  ['#/admin/inscricoes/A5','admin_inscricoes','A5'],['#/admin/checkin','admin_checkin',undefined],
  ['#','catalogo',undefined]].forEach(function(c){
   location.hash=c[0]; var r=App.rota();
@@ -31,7 +31,9 @@ var MATRIZ=[
  ['gerenciarEvento', false,true, true ],  // US05
  ['cancelarEvento',  false,true, true ],  // US06
  ['presencas',       false,true, true ],  // US16
+ ['ead',             false,true, true ],  // participação EaD
  ['certificados',    false,false,true ],  // US17/US19
+ ['verificarCertificados', false,true,true ], // US19 — conferir
  ['ac',              false,true, true ],  // US20
  ['voluntarios',     false,true, true ],  // US22
  ['evidencias',      false,true, true ],  // US23
@@ -56,7 +58,7 @@ t('organizador acessa eventos, agenda e presenças',
   ro.indexOf('admin_eventos')>=0 && ro.indexOf('admin_agenda')>=0 && ro.indexOf('admin_checkin')>=0);
 t('organizador acessa AC e evidências', ro.indexOf('admin_ac')>=0 && ro.indexOf('admin_evidencias')>=0);
 t('organizador NÃO acessa locais', ro.indexOf('admin_locais')<0);
-t('organizador NÃO acessa certificados', ro.indexOf('admin_certificados')<0);
+t('organizador acessa conferência de certificados', ro.indexOf('admin_certificados')>=0);
 t('organizador NÃO acessa painel nem relatórios', ro.indexOf('admin_dashboard')<0 && ro.indexOf('admin_relatorios')<0);
 t('organizador NÃO tem área do aluno', ro.indexOf('minhas')<0);
 App.usuario=DB.usuario('U2');
@@ -85,10 +87,27 @@ t('organizador não vê "+ Atividade"', evOrg.indexOf('data-addatv')<0);
 t('organizador vê "Editar" e "Gerenciar"', evOrg.indexOf('data-edatv')>0 && evOrg.indexOf('admin/inscricoes')>0);
 t('organizador não vê "Gerenciar locais"', Views.admin_agenda().html().indexOf('admin/locais')<0);
 t('organizador não vê "Emitir certificados"', (Views.admin_inscricoes({id:'A5'}).acoes||'').indexOf('Emitir')<0);
+var telaCertOrg = Views.admin_certificados().html();
+t('organizador confere mas não emite', telaCertOrg.indexOf('Verificar autenticidade')>0 && telaCertOrg.indexOf('data-emitir')<0);
 App.usuario=DB.usuario('U2');
 t('administrador vê "+ Novo evento"', (Views.admin_eventos().acoes||'').indexOf('Novo evento')>0);
 t('administrador vê "Emitir certificados"', (Views.admin_inscricoes({id:'A5'}).acoes||'').indexOf('Emitir')>0);
 t('administrador vê "Gerenciar locais"', Views.admin_agenda().html().indexOf('admin/locais')>0);
+
+sec('US18 — certificado só do titular');
+var certU5 = DB.state().certificados.find(function (c) { return c.usuarioId === 'U5'; });
+App.usuario = DB.usuario('U5');
+t('titular abre seu certificado', Views.certificado({ id: certU5.id }).html().indexOf('Certificado de Participação') > 0);
+App.usuario = DB.usuario('U6');
+var certAlheio = Views.certificado({ id: certU5.id }).html();
+t('outro aluno não abre certificado alheio',
+  certAlheio.indexOf('Acesso restrito') > 0 && certAlheio.indexOf('Certificado de Participação') < 0);
+App.usuario = DB.usuario('U3');
+t('organizador abre certificado de outro participante',
+  Views.certificado({ id: certU5.id }).html().indexOf('Certificado de Participação') > 0);
+App.usuario = DB.usuario('U2');
+t('administrador abre qualquer certificado',
+  Views.certificado({ id: certU5.id }).html().indexOf('Certificado de Participação') > 0);
 
 sec('US22 — telas de voluntário');
 /* captura o conteúdo do modal sem abrir DOM real */
@@ -100,7 +119,7 @@ t('"Editar evento" tem campo de organizadores', capturado.corpo.indexOf('Adicion
 t('"Editar evento" tem campo de voluntários', capturado.corpo.indexOf('Inscrever voluntários')>0);
 t('lista de organizadores é seleção de não-alunos', capturado.corpo.indexOf('eOrgSel')>0);
 formVoluntario(null,{eventoId:'E1'});
-t('formulário de voluntário permite lote', capturado.corpo.indexOf('multiple')>0);
+t('formulário de voluntário permite lote', capturado.corpo.indexOf('vULista')>0 && capturado.corpo.indexOf('type="checkbox"')>0);
 t('formulário aceita alunos e professores', capturado.corpo.indexOf('Cássia')>0 && capturado.corpo.indexOf('Isadora')>0);
 t('horas marcadas como opcionais', capturado.corpo.indexOf('(opcional)')>0);
 UI.modal=modalReal;
@@ -108,8 +127,16 @@ UI.modal=modalReal;
 var insc=Views.admin_inscricoes({id:'A7'});
 t('página de inscrições tem "Inscrever voluntário"', (insc.acoes||'').indexOf('Inscrever voluntário')>0);
 t('botão "Inscrever aluno" foi substituído', (insc.acoes||'').indexOf('Inscrever aluno')<0);
+var corpoInsc=insc.html();
+t('gestão do evento lista os voluntários', corpoInsc.indexOf('Voluntários do evento')>0);
+t('gestão permite validar as horas do voluntário', corpoInsc.indexOf('Validar horas')>0);
 App.usuario=DB.usuario('U3');
 t('organizador também vê "Inscrever voluntário"', (Views.admin_inscricoes({id:'A7'}).acoes||'').indexOf('Inscrever voluntário')>0);
 t('equipe do evento aparece na listagem', Views.admin_eventos().html().indexOf('equipe:')>0);
+
+App.usuario=DB.usuario('U5');
+var corpoEv=Views.evento({id:'E1'}).html();
+t('aluno voluntário vê o vínculo no evento', corpoEv.indexOf('Você é voluntário')>0 && corpoEv.indexOf('#/minhas/ac')>0);
+t('rota #/minhas/ac abre as atividades complementares', Views.minhas({id:'ac'}).html().indexOf('Extrato de participação')>0);
 
 print('\n'+ok+' aprovados, '+err+' falhas');

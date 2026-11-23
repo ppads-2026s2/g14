@@ -5,6 +5,8 @@
 Object.assign(App, {
   /* ---------- render ---------- */
   render(preservarFoco) {
+    // Um novo render remove a estação de leitura: libera a câmera antes.
+    if (typeof LeitorCheckin !== 'undefined') LeitorCheckin.parar();
     const raiz = document.getElementById('root');
     const focado = preservarFoco && document.activeElement ? document.activeElement.id : null;
     const posCursor = focado && document.activeElement.selectionStart;
@@ -30,8 +32,8 @@ Object.assign(App, {
     const conteudo = typeof v.html === 'function' ? v.html() : v.html;
     raiz.innerHTML = layout(conteudo, v);
 
-    const area = document.getElementById('conteudo');
-    if (v.mount) v.mount(area);
+    // Ações da tela (v.acoes) ficam no cabeçalho, fora de #conteudo: o mount precisa da raiz inteira.
+    if (v.mount) v.mount(raiz);
     ligarNavegacao(raiz);
     this.verificarPresenca();
 
@@ -42,9 +44,8 @@ Object.assign(App, {
   },
 
   iniciar() {
-    DB.load();
-    const s = DB.state();
-    if (s.sessaoId) this.usuario = DB.usuario(s.sessaoId);
+    // main.js já carregou/sincronizou os dados e validou o usuário no Auth.
+    // Não ler DB.state().sessaoId para autenticar alguém.
     window.addEventListener('hashchange', () => { this.aba = null; this.render(); });
     this.iniciarVigia();
     this.render();

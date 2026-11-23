@@ -2,6 +2,7 @@
    node testes/_ambiente-node.js testes/supabase.js */
 load('testes/_carregar.js');
 carregarDominio();
+load('js/infra/sincronizacao-escritas.js');
 load('js/infra/sincronizacao.js');
 load('js/infra/inscricoes-remoto.js');
 load('js/ui/ui.js');
@@ -123,58 +124,64 @@ t('criação de atividade sempre gera ID local mesmo quando o formulário envia 
 // Regressão: registros antigos podem não ter legacy_id. A comparação de mudanças
 // pode ignorar id, mas a base usada para exclusão precisa manter o UUID do banco.
 const tabelasFake = {
-  usuario: [{ id: 'uuid-u1', legacy_id: 'U1', identificacao_institucional: null, nome: 'Teste', email: 'teste@example.test', perfil: 'professor', cargo: null, unidade: null, cracha: null, stricto: false }],
-  local: [{ id: 'uuid-l1', legacy_id: 'L1', nome: 'Sala', capacidade: 40, tipo: 'fisico', ativo: true }],
+  usuario: [{ id: 'uuid-u1', legacy_id: 'U1', auth_user_id: 'auth-u1', identificacao_institucional: null, nome: 'Teste', email: 'teste@example.test', perfil: 'professor', cargo: null, unidade: null, cracha: null, stricto: false }],
+  local: [{ id: 'uuid-l1', legacy_id: 'L1', nome: 'Sala', recursos: null, capacidade: 40, tipo: 'fisico', ativo: true }],
   bloqueio_local: [],
   evento: [{ id: 'uuid-e1', legacy_id: 'E1', titulo: 'Evento', responsavel_id: 'uuid-u1', data_inicio: '2026-10-01', data_fim: '2026-10-02', modalidade: 'presencial', status: 'publicado' }],
   atividade: [{ id: 'uuid-a1', legacy_id: null, evento_id: 'uuid-e1', local_id: 'uuid-l1', titulo: 'Atividade antiga', data_inicio: '2026-10-01T10:00', data_fim: '2026-10-01T11:00', categoria: 'palestra', modalidade: 'presencial', vagas: 40, carga_horaria: 1, status: 'aberta' }],
   evento_organizador: []
 };
+let authId = 'auth-u1';
+let proximaResposta = null;
 const exclusoesFake = [];
 const gravacoesFake = [];
+let erroFake = null;
+async function falha(nome, esperado) {
+  try {
+    await DB.agendarGravacaoSupabase();
+    t(nome, false, 'A operação retornou sucesso');
+  } catch (erro) {
+    t(nome, esperado.test(erro.message), erro.message);
+  }
+}
 globalThis.supabaseClient = {
+  auth: { getUser: async () => ({ data: { user: authId ? { id: authId } : null } }) },
   from: tabela => {
     const consulta = { modo: 'select', linhas: null, filtros: [] };
     const executar = () => {
-      if (consulta.modo === 'select') return { data: tabelasFake[tabela] || [], error: null };
+      const rows = tabelasFake[tabela] || (tabelasFake[tabela] = []);
+      const copiar = lista => lista.map(linha => Object.assign({}, linha));
+      if (consulta.modo === 'select') return { data: copiar(rows), error: null };
+      if (proximaResposta?.tabela === tabela && proximaResposta.modo === consulta.modo) {
+        const resposta = proximaResposta;
+        proximaResposta = null;
+        return resposta;
+      }
+      if (erroFake && erroFake.tabela === tabela && erroFake.modo === consulta.modo)
+        return { data: null, error: erroFake.error };
+      const corresponde = r => consulta.filtros.every(([coluna, valor]) => r[coluna] === valor);
       if (consulta.modo === 'delete') {
         exclusoesFake.push({ tabela, filtros: consulta.filtros.slice() });
-        tabelasFake[tabela] = (tabelasFake[tabela] || []).filter(r => !consulta.filtros.every(([coluna, valor]) => r[coluna] === valor));
-        return { data: null, error: null };
+        tabelasFake[tabela] = rows.filter(r => !corresponde(r));
+        return { data: copiar(rows.filter(corresponde)), error: null };
       }
       gravacoesFake.push({ tabela, modo: consulta.modo, filtros: consulta.filtros.slice(), linhas: consulta.linhas });
       if (consulta.modo === 'update') {
-        const atualizadas = [];
-        (tabelasFake[tabela] || []).forEach(r => {
-          if (consulta.filtros.every(([coluna, valor]) => r[coluna] === valor)) {
-            Object.assign(r, consulta.linhas);
-            atualizadas.push({ id: r.id, legacy_id: r.legacy_id });
-          }
-        });
-        return { data: atualizadas, error: null };
+        const atuais = rows.filter(corresponde);
+        atuais.forEach(r => Object.assign(r, consulta.linhas));
+        return { data: copiar(atuais), error: null };
       }
-      if (consulta.modo === 'upsert') {
-        const rows = tabelasFake[tabela] || (tabelasFake[tabela] = []);
-        const salvas = (consulta.linhas || []).map(r => {
-          let atual = r.legacy_id ? rows.find(x => x.legacy_id === r.legacy_id) : null;
-          if (atual) Object.assign(atual, r);
-          else { atual = Object.assign({ id: 'uuid-' + tabela + '-' + r.legacy_id }, r); rows.push(atual); }
-          return { id: atual.id, legacy_id: atual.legacy_id };
-        });
-        return { data: salvas, error: null };
-      }
-      if (consulta.modo === 'insert') {
-        const rows = tabelasFake[tabela] || (tabelasFake[tabela] = []);
-        (consulta.linhas || []).forEach(r => rows.push(Object.assign({}, r)));
-      }
-      return { data: null, error: null };
+      const salvas = [consulta.linhas].map(r => tabela === 'evento_organizador' ? Object.assign({}, r) :
+        Object.assign({ id: 'uuid-' + tabela + '-' + r.legacy_id }, r));
+      rows.push(...salvas);
+      return { data: copiar(salvas), error: null };
     };
     consulta.select = () => consulta;
-    consulta.upsert = linhas => { consulta.modo = 'upsert'; consulta.linhas = linhas; return consulta; };
     consulta.update = linhas => { consulta.modo = 'update'; consulta.linhas = linhas; return consulta; };
     consulta.insert = linhas => { consulta.modo = 'insert'; consulta.linhas = linhas; return consulta; };
     consulta.delete = () => { consulta.modo = 'delete'; return consulta; };
     consulta.eq = (coluna, valor) => { consulta.filtros.push([coluna, valor]); return consulta; };
+    consulta.is = consulta.eq;
     consulta.then = (resolve, reject) => Promise.resolve().then(executar).then(resolve, reject);
     return consulta;
   }
@@ -189,12 +196,62 @@ DB.save = () => {};
 DB.temEstadoLegado = () => true;
 DB.sincronizarSupabase().then(async () => {
   t('Supabase vence e dados legados locais não são importados', gravacoesFake.length === 0, JSON.stringify(gravacoesFake));
+  const baseLocal = tabelasFake.local[0];
+  const local = stateTeste.locais[0];
+  local.nome = 'Nome administrativo';
+  authId = null;
+  t('não grava alterações administrativas sem identidade autenticada',
+    !(await DB.agendarGravacaoSupabase()).confirmado && baseLocal.nome === 'Sala');
+  authId = 'auth-u1';
+  proximaResposta = { tabela: 'local', modo: 'update', data: [] };
+  await falha('UPDATE com zero linhas não confirma a gravação', /não confirmou/);
+  t('preserva a alteração local após UPDATE sem confirmação', local.nome === 'Nome administrativo' && baseLocal.nome === 'Sala');
+  const refresh = await DB.sincronizarSupabase();
+  t('refresh da mesma sessão preserva as alterações pendentes', refresh.pendenciasPreservadas && stateTeste.locais[0] === local);
+  proximaResposta = { tabela: 'local', modo: 'update', error: { code: '42501', message: 'denied' } };
+  await falha('permissão de UPDATE é explicada e mantém a gravação pendente', /sem permissão|não tem permissão/);
+  t('nova tentativa confirma a edição administrativa',
+    (await DB.agendarGravacaoSupabase()).confirmado && baseLocal.nome === 'Nome administrativo');
+  const chamadasAntes = gravacoesFake.length;
+  await DB.agendarGravacaoSupabase();
+  t('gravação já confirmada não é repetida', gravacoesFake.length === chamadasAntes);
+
+  baseLocal.recursos = 'Alterado em outra sessão';
+  local.nome = 'Nova alteração local';
+  await falha('UPDATE de uma versão desatualizada é recusado', /não confirmou/);
+  t('preserva alteração feita em outra sessão', baseLocal.recursos === 'Alterado em outra sessão' && baseLocal.nome === 'Nome administrativo');
+  local.nome = 'Nome administrativo';
+  await DB.agendarGravacaoSupabase();
+  baseLocal.recursos = null;
+
   stateTeste.atividades = [];
   await DB.agendarGravacaoSupabase();
-  const exclusaoAntiga = exclusoesFake.find(x => x.tabela === 'atividade');
-  t('exclui atividade antiga pelo UUID quando legacy_id é nulo', !!exclusaoAntiga && exclusaoAntiga.filtros.some(([coluna, valor]) => coluna === 'id' && valor === 'uuid-a1'), JSON.stringify(exclusoesFake));
+  t('ausência no snapshot local não autoriza excluir atividade', tabelasFake.atividade.length === 1);
+  DB.solicitarExclusaoSupabase('atividade', 'uuid-a1');
+  proximaResposta = { tabela: 'atividade', modo: 'delete', data: [] };
+  await falha('DELETE com zero linhas não confirma a exclusão', /não confirmou/);
+  const tituloAnterior = tabelasFake.atividade[0].titulo;
+  tabelasFake.atividade[0].titulo = 'Alteração concorrente';
+  await falha('DELETE com versão desatualizada é recusado', /não confirmou/);
+  t('DELETE preserva atividade atualizada por outro cliente', tabelasFake.atividade.length === 1);
+  tabelasFake.atividade[0].titulo = tituloAnterior;
+  const exclusoesAntes = exclusoesFake.length;
   await DB.agendarGravacaoSupabase();
-  t('atualiza a base remota após excluir e não repete a exclusão', exclusoesFake.filter(x => x.tabela === 'atividade').length === 1);
+  const exclusaoAntiga = exclusoesFake.at(-1);
+  t('exclui atividade antiga pelo UUID quando legacy_id é nulo', tabelasFake.atividade.length === 0 &&
+    exclusaoAntiga.filtros.some(([coluna, valor]) => coluna === 'id' && valor === 'uuid-a1'));
+  await DB.agendarGravacaoSupabase();
+  t('atualiza a base remota após excluir e não repete a exclusão', exclusoesFake.length === exclusoesAntes + 1);
+
+  const usuarioRemoto = stateTeste.usuarios.find(u => u.id === 'U1' || u.legacy_id === 'U1');
+  if (usuarioRemoto) {
+    const gravacoesAntes = gravacoesFake.length, exclusoesAntes = exclusoesFake.length;
+    usuarioRemoto.nome = 'Nome local que não deve sobrescrever o banco';
+    await DB.agendarGravacaoSupabase();
+    t('não tenta gravar nem excluir usuário já existente no Supabase (evita 401 de RLS)',
+      gravacoesFake.length === gravacoesAntes && exclusoesFake.length === exclusoesAntes &&
+      tabelasFake.usuario.find(u => u.legacy_id === 'U1').nome === 'Teste');
+  }
 
   tabelasFake.usuario.push({ id: 'uuid-u-sem-legado', legacy_id: null, identificacao_institucional: 'RA-TESTE', nome: 'Nome original', email: 'ra@example.test', perfil: 'aluno', cargo: null, unidade: null, cracha: null, stricto: null });
   await DB.sincronizarSupabase();
@@ -205,38 +262,67 @@ DB.sincronizarSupabase().then(async () => {
     gravacoesFake.filter(g => g.tabela === 'usuario').length === gravacoesUsuarioAntes);
   usuarioTeste.nome = 'Nome alterado';
   await DB.agendarGravacaoSupabase();
-  const atualizacaoUsuario = gravacoesFake.find(g => g.tabela === 'usuario' && g.modo === 'update');
-  t('atualiza usuário sem legacy_id pelo UUID existente sem tentar inserir duplicado',
-    tabelasFake.usuario.find(u => u.id === 'uuid-u-sem-legado').nome === 'Nome alterado' &&
-    !!atualizacaoUsuario && atualizacaoUsuario.filtros.some(([coluna, valor]) => coluna === 'id' && valor === 'uuid-u-sem-legado'));
+  t('sincronização administrativa não escreve dados de usuário',
+    tabelasFake.usuario[0].nome === 'Teste' && !gravacoesFake.some(g => g.tabela === 'usuario'));
 
-  const usuarioNovo = { id: 'U_NOVO', nome: 'Pessoa teste', email: 'pessoa@example.test', perfil: 'organizador' };
   const localNovo = { id: 'L_NOVO', nome: 'Sala teste', tipo: 'fisico', capacidade: 30, ativo: true,
     bloqueios: [{ id: 'B_NOVO', inicio: '2026-11-01T08:00', fim: '2026-11-01T09:00', motivo: 'Teste' }] };
   const eventoNovo = { id: 'E_NOVO', titulo: 'Evento teste', sigla: 'ET', modalidade: 'presencial', status: 'publicado',
-    dataInicio: '2026-11-01', dataFim: '2026-11-02', organizadorId: usuarioNovo.id, organizadores: [usuarioNovo.id] };
+    dataInicio: '2026-11-01', dataFim: '2026-11-02', organizadorId: 'U1', organizadores: ['U1'] };
   const atividadeNova = { id: 'A_NOVA', eventoId: eventoNovo.id, localId: localNovo.id, titulo: 'Atividade teste',
     inicio: '2026-11-01T10:00', fim: '2026-11-01T11:00', categoria: 'palestra', modalidade: 'presencial',
     vagas: 20, cargaHoraria: 1, status: 'aberta' };
-  stateTeste.usuarios.push(usuarioNovo);
   stateTeste.locais.push(localNovo);
   stateTeste.eventos.push(eventoNovo);
   stateTeste.atividades.push(atividadeNova);
+  const antesDaFalha = gravacoesFake.length;
+  proximaResposta = { tabela: 'bloqueio_local', modo: 'insert', error: { code: '42501', message: 'denied' } };
+  await falha('lote parcial fica pendente quando uma gravação é rejeitada', /não tem permissão/);
+  const jaConfirmadas = gravacoesFake.slice(antesDaFalha);
   await DB.agendarGravacaoSupabase();
-  const novasTabelas = ['usuario', 'local', 'evento', 'atividade', 'bloqueio_local', 'evento_organizador'];
-  t('persiste novos registros nas seis tabelas existentes', novasTabelas.every(tabela =>
+  t('retentativa de lote não repete as operações confirmadas anteriormente',
+    jaConfirmadas.length === 3 && jaConfirmadas.every(g =>
+      gravacoesFake.slice(antesDaFalha).filter(outro => outro.tabela === g.tabela).length === 1));
+  const novasTabelas = ['local', 'evento', 'atividade', 'bloqueio_local', 'evento_organizador'];
+  t('persiste novos registros administrativos e seus vínculos', novasTabelas.every(tabela =>
     gravacoesFake.some(g => g.tabela === tabela && ['upsert', 'insert'].includes(g.modo))), JSON.stringify(gravacoesFake.map(g => [g.tabela, g.modo])));
   const linhaEventoNova = tabelasFake.evento.find(r => r.legacy_id === 'E_NOVO');
-  const linhaUsuarioNova = tabelasFake.usuario.find(r => r.legacy_id === 'U_NOVO');
   const linhaAtividadeNova = tabelasFake.atividade.find(r => r.legacy_id === 'A_NOVA');
   const linhaBloqueioNovo = tabelasFake.bloqueio_local.find(r => r.legacy_id === 'B_NOVO');
-  const relacaoNova = tabelasFake.evento_organizador.find(r => r.evento_id === linhaEventoNova.id && r.usuario_id === linhaUsuarioNova.id);
+  const relacaoNova = tabelasFake.evento_organizador.find(r => r.evento_id === linhaEventoNova.id && r.usuario_id === 'uuid-u1');
   t('grava primeiro os pais e resolve todas as chaves estrangeiras novas',
-    !!relacaoNova && linhaEventoNova.responsavel_id === linhaUsuarioNova.id &&
+    !!relacaoNova && linhaEventoNova.responsavel_id === 'uuid-u1' &&
     linhaAtividadeNova.evento_id === linhaEventoNova.id && linhaAtividadeNova.local_id === 'uuid-local-L_NOVO' &&
     linhaBloqueioNovo.local_id === 'uuid-local-L_NOVO');
+
+  Object.assign(stateOriginal(), stateTeste);
+  DB.state = stateOriginal;
+  const localSemUso = DB.salvarLocal({ id: undefined, nome: 'Sala sem uso', tipo: 'fisico', capacidade: 10 });
+  const bloqueio = DB.bloquearLocal(localSemUso.id, '2026-11-04T09:00', '2026-11-04T10:00', 'Reserva');
+  await DB.aguardarPersistencia();
+  t('CRUD de locais gera o ID e confirma a criação no Supabase', !!localSemUso.id &&
+    tabelasFake.local.some(l => l.legacy_id === localSemUso.id) &&
+    tabelasFake.bloqueio_local.some(b => b.legacy_id === bloqueio.id));
+  DB.removerLocal(localSemUso.id);
+  await DB.aguardarPersistencia();
+  t('CRUD exclui apenas o local explicitamente removido e seus bloqueios',
+    !tabelasFake.local.some(l => l.legacy_id === localSemUso.id) &&
+    !tabelasFake.bloqueio_local.some(b => b.legacy_id === bloqueio.id) &&
+    tabelasFake.local.some(l => l.legacy_id === 'L1'));
+  // RLS: as tabelas tinham SELECT/INSERT, mas não UPDATE/DELETE. O upsert de uma
+  // linha existente cai no caminho de UPDATE e o banco recusa a gravação.
+  const localEditado = stateTeste.locais.find(l => l.id === 'L1');
+  const nomeOriginal = localEditado.nome;
+  localEditado.nome = 'Sala renomeada';
+  erroFake = { tabela: 'local', modo: 'update', error: { code: '42501', message: 'new row violates row-level security policy (USING expression) for table "local"' } };
+  let mensagemRls = '';
+  try { await DB.agendarGravacaoSupabase(); } catch (e) { mensagemRls = e.message; }
+  erroFake = null;
+  localEditado.nome = nomeOriginal;
+  t('erro de RLS na edição informa falta de permissão',
+    /local/i.test(mensagemRls) && /permissão|permissao|RLS/i.test(mensagemRls), mensagemRls);
 }).catch(e => {
-  t('exclui atividade antiga pelo UUID quando legacy_id é nulo', false, e.message);
+  t('conclui os cenários de persistência', false, e.stack);
 }).finally(() => {
   DB.state = stateOriginal;
   DB.save = saveOriginal;

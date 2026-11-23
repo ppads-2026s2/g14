@@ -125,7 +125,7 @@ A arquitetura combina estado local com Supabase e PostgreSQL:
 O sistema define papéis distintos, como **Administrador** e **Participante**:
 
 - **Na interface:** o roteador (`roteador.js`) e as regras de renderização (`permissoes.js`) impedem que participantes acessem rotas ou módulos administrativos.
-- **No banco de dados:** políticas de *Row Level Security* (RLS) no PostgreSQL garantem que cada participante só possa ler e gravar as linhas permitidas pelo seu ID autenticado.
+- **No banco de dados:** políticas de *Row Level Security* (RLS) no PostgreSQL controlam leitura e escrita. No protótipo, como não há Supabase Auth, as políticas liberam a chave publishable (`supabase/migrations/20261122_politicas_escrita.sql`); em produção seriam escritas com `auth.uid()` para restringir cada linha ao usuário autenticado.
 
 ### 5.4. Sincronização temporal controlada
 

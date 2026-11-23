@@ -22,6 +22,38 @@ function stat(lb, vl, hint) {
     (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
 }
 
+/* Situação das horas de voluntariado: a informar, a validar ou validadas. */
+function badgeVoluntario(v) {
+  if (!v || !Number(v.horas || 0)) return '<span class="badge warn">horas a informar</span>';
+  return v.validada === false
+    ? '<span class="badge warn">horas a validar</span>'
+    : '<span class="badge ok">horas validadas</span>';
+}
+
+/* Card do aluno voluntário, mostrado na página do evento e da atividade. */
+function cardVoluntario(v) {
+  if (!v) return '';
+  const ev = DB.evento(v.eventoId);
+  const atv = v.atividadeId ? DB.atividade(v.atividadeId) : null;
+  const horas = Number(v.horas || 0);
+  const pendente = v.validada === false && horas > 0;
+  return '<div class="card"><div class="card-head"><div><h2>Você é voluntário neste evento</h2>' +
+    '<div class="sub">' + E(v.funcao) + (atv ? ' · ' + E(atv.titulo) : '') + '</div></div>' +
+    '<div class="right">' + badgeVoluntario(v) + '</div></div><div class="card-body">' +
+    '<dl class="kv">' +
+      '<dt>Evento</dt><dd>' + E(ev ? ev.titulo : '—') + '</dd>' +
+      (atv ? '<dt>Atividade</dt><dd>' + E(atv.titulo) + '</dd>' : '') +
+      '<dt>Função</dt><dd>' + E(v.funcao) + '</dd>' +
+      '<dt>Horas</dt><dd>' + (horas ? horas + 'h de ' + (v.tipo === 'apo' ? 'APO' : 'AC') : 'a informar') + '</dd>' +
+      '<dt>Situação</dt><dd>' + (pendente ? 'aguardando validação do professor'
+        : (horas ? 'validadas' : 'sem horas lançadas')) + '</dd>' +
+    '</dl>' +
+    '<div class="divider"></div>' +
+    '<a class="btn btn-dark btn-block" href="#/minhas/ac">Ver minhas atividades complementares</a>' +
+    (pendente ? '<div class="txt-sub" style="margin-top:8px">As horas entram no seu extrato depois que o professor validar.</div>' : '') +
+    '</div></div>';
+}
+
 function placeholderFoto(ev) {
   const cor = ev.cor || '#5a6472';
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">' +

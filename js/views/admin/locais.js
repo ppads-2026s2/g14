@@ -136,6 +136,7 @@ Views.admin_locais = function () {
 };
 
 function formLocal(l) {
+  let idSalvo = l?.id;
   const novo = !l;
   UI.modal({
     titulo: novo ? 'Novo local' : 'Editar local',
@@ -160,7 +161,7 @@ function formLocal(l) {
       const coletar = () => {
         const capRaw = g('#lCap').value;
         return {
-          id: novo ? undefined : l.id,
+          id: idSalvo,
           nome: g('#lNome').value.trim(),
           tipo: g('#lTipo').value,
           capacidade: capRaw === '' ? null : Number(capRaw),
@@ -189,8 +190,9 @@ function formLocal(l) {
         const { dd, probs, avisos } = validar(true);
         if (probs.length) return UI.toast('Corrija o cadastro antes de salvar.', 'danger', probs[0].msg);
         const gravar = async () => {
-          DB.salvarLocal(dd);
+          idSalvo = DB.salvarLocal(dd).id;
           if (!(await UI.persistirSupabase())) return;
+          App._agendaSincronizando = false;
           UI.fecharModal(); UI.toast('Local salvo.', 'ok', dd.nome); App.render();
         };
         if (avisos.length) {
@@ -208,6 +210,7 @@ function formLocal(l) {
 }
 
 function formBloqueio(l, editando) {
+  let idSalvo = editando;
   const lista = (l.bloqueios || []).map(b =>
     '<li><div class="inline"><div><b>' + E(b.motivo) + '</b><div class="sub">' +
     DB.fmtDataHora(b.inicio) + ' → ' + DB.fmtDataHora(b.fim) + '</div></div>' +
@@ -243,11 +246,12 @@ function formBloqueio(l, editando) {
         if (!i || !f) return UI.toast('Informe o período do bloqueio.', 'danger');
         if (new Date(f) <= new Date(i)) return UI.toast('O término deve ser posterior ao início.', 'danger');
         const registrar = async () => {
-          if (alvo) DB.editarBloqueio(l.id, alvo.id, { inicio: i, fim: f, motivo: m });
-          else DB.bloquearLocal(l.id, i, f, m);
+          if (idSalvo) DB.editarBloqueio(l.id, idSalvo, { inicio: i, fim: f, motivo: m });
+          else idSalvo = DB.bloquearLocal(l.id, i, f, m).id;
           if (!(await UI.persistirSupabase())) return;
           UI.fecharModal();
           UI.toast(alvo ? 'Indisponibilidade alterada.' : 'Indisponibilidade registrada.', 'ok');
+          App._agendaSincronizando = false;
           App.render();
         };
         const conflitos = DB.agendamentosNoPeriodo(l.id, i, f);

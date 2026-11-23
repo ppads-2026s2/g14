@@ -13,6 +13,7 @@ Views.evento = function (params) {
     html: function () {
       const atvs = DB.atividadesDoEvento(ev.id);
       const ind = DB.indicadores(ev.id);
+      const vol = App.usuario ? DB.voluntarioDe(ev.id, App.usuario.id) : null;
       let h = '<div class="grid g-2-1">';
       h += '<div><div class="card"><div class="card-head"><div><h2>Programação</h2>' +
         '<div class="sub">' + atvs.length + ' atividades</div></div></div>' +
@@ -39,6 +40,7 @@ Views.evento = function (params) {
       h += '</div>';
 
       h += '<div class="stack">' +
+        (vol ? cardVoluntario(vol) : '') +
         '<div class="card"><div class="card-head"><h2>Sobre o evento</h2></div><div class="card-body">' +
           '<dl class="kv">' +
             '<dt>Período</dt><dd>' + UI.dataCalendario(ev.dataInicio) + ' a ' + UI.dataCalendario(ev.dataFim) + '</dd>' +

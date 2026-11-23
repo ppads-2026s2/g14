@@ -14,7 +14,8 @@ Views.avisos = function () {
       const todos = DB.avisosDoUsuario(u.id);
       const naoLidos = todos.filter(a => !a.lida);
       const icones = { inscricao: '✓', fila: '⏳', promocao: '🎉', remarcacao: '📅',
-                       cancelamento: '✕', presenca: '📡', certificado: '📜', comunicado: '📣', geral: '🔔' };
+                       cancelamento: '✕', presenca: '📡', certificado: '📜', comunicado: '📣',
+                       voluntariado: '🤝', geral: '🔔' };
 
       let h = '';
 

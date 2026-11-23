@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=20261122f">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/materiais.css">
 </head>
@@ -16,6 +17,7 @@
   <div id="root"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 
   <!-- Infraestrutura (cliente Supabase) -->
   <script src="js/infra/supabase-client.js"></script>
@@ -24,16 +26,30 @@
   <script src="js/core/namespace.js"></script>
   <script src="js/core/util.js"></script>
   <script src="js/core/formato.js?v=20260928"></script>
-  <script src="js/core/estado.js?v=20260928"></script>
+  <script src="js/core/estado.js?v=20261122-avulso"></script>
   <script src="js/core/relogio.js"></script>
-  <script src="js/data/seed.js"></script>
+  <script src="js/data/seed.js?v=20261124"></script>
   <script src="js/dominio/consultas.js"></script>
   <script src="js/dominio/autenticacao.js"></script>
   <script src="js/dominio/avisos.js"></script>
   <script src="js/dominio/agenda.js?v=20260928"></script>
-  <script src="js/dominio/locais.js"></script>
+  <script src="js/dominio/locais.js?v=20261122"></script>
   <script src="js/dominio/inscricoes.js"></script>
   <script src="js/dominio/presencas.js"></script>
+  <script src="js/dominio/ead.js?v=20261123-integrado"></script>
+  <script src="js/dominio/certificados.js?v=20261123-integrado"></script>
+  <script src="js/dominio/ac.js?v=20261123-integrado"></script>
+  <script src="js/dominio/voluntariado.js?v=20261123-integrado"></script>
+  <script src="js/dominio/evidencias.js?v=20261123-integrado"></script>
+  <script src="js/dominio/eventos.js?v=20261123-integrado"></script>
+  <script src="js/dominio/indicadores.js?v=20261123-integrado"></script>
+  <script src="js/dominio/relatorios.js?v=20261123-relatorios"></script>
+  <script src="js/infra/sincronizacao-escritas.js?v=20261123-integrado"></script>
+  <script src="js/infra/sincronizacao.js?v=20261123-integrado"></script>
+  <script src="js/infra/inscricoes-remoto.js?v=20261123-integrado"></script>
+  <script src="js/infra/presencas-remoto.js?v=20261123-integrado"></script>
+  <!-- Biblioteca para gerar QR Codes legíveis -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script src="js/dominio/certificados.js"></script>
   <script src="js/dominio/ac.js"></script>
   <script src="js/dominio/voluntariado.js"></script>
@@ -45,6 +61,30 @@
   <script src="js/infra/evidencias-remoto.js?v=20261101"></script>
 
   <!-- Interface: componentes, telas e aplicação (ordem importa) -->
+  <script src="js/ui/ui.js?v=20261123-integrado"></script>
+  <script src="js/ui/certificado-pdf.js?v=20261123-integrado"></script>
+  <script src="js/ui/ajudantes.js?v=20261123-integrado"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="js/ui/leitor-checkin.js"></script>
+  <script src="js/views/registro.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/catalogo.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/evento.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/atividade.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/minhas.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/certificado.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/presenca.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/ead.js?v=20261123-integrado"></script>
+  <script src="js/views/participante/avisos.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/locais.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/agenda.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/eventos.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/form-evento.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/inscricoes.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/checkin.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/ead.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/certificados.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/ac.js?v=20261123-integrado"></script>
+  <script src="js/views/admin/evidencias.js"></script>
   <script src="js/ui/ui.js?v=20260928"></script>
   <script src="js/ui/ajudantes.js"></script>
   <script src="js/ui/materiais.js?v=20261101"></script>
@@ -66,16 +106,17 @@
   <script src="js/views/admin/ac.js"></script>
   <script src="js/views/admin/evidencias.js?v=20261101"></script>
   <script src="js/views/admin/dashboard.js"></script>
-  <script src="js/views/admin/relatorios.js"></script>
+  <script src="js/views/admin/relatorios-eventos.js?v=20261123-relatorios"></script>
+  <script src="js/views/admin/relatorios.js?v=20261123-relatorios"></script>
   <script src="js/app/app.js"></script>
-  <script src="js/app/permissoes.js"></script>
+  <script src="js/app/permissoes.js?v=20261122"></script>
   <script src="js/app/roteador.js"></script>
-  <script src="js/app/sessao.js"></script>
+  <script src="js/app/sessao.js?v=20261122-inscritos"></script>
   <script src="js/app/vigia-presenca.js"></script>
   <script src="js/app/relogio.js"></script>
-  <script src="js/app/layout.js"></script>
+  <script src="js/app/layout.js?v=20261122"></script>
   <script src="js/app/tela-acesso.js"></script>
-  <script src="js/app/render.js"></script>
-  <script src="js/app/main.js?v=20260928"></script>
+  <script src="js/app/render.js?v=20261123-integrado"></script>
+  <script src="js/app/main.js?v=20261123-integrado"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
   /* ============================================================
      Consultas
      ============================================================ */
-  const usuario = id => state().usuarios.find(u => u.id === id);
+  const usuario = id => (state().usuarios || []).find(u => u.id === id);
   const local   = id => state().locais.find(l => l.id === id);
   const evento  = id => state().eventos.find(e => e.id === id);
   const atividade = id => state().atividades.find(a => a.id === id);
@@ -22,6 +22,34 @@
   const inscricoesDoUsuario = uId =>
     state().inscricoes.filter(i => i.usuarioId === uId)
       .sort((a, b) => (atividade(a.atividadeId)?.inicio || '') < (atividade(b.atividadeId)?.inicio || '') ? 1 : -1);
+
+  /* Uma linha por atividade, para a área do aluno: quem cancelou e voltou a se inscrever
+     vê só a inscrição vigente. A cancelada só aparece se for a única (a mais recente). */
+  function inscricoesPorAtividadeDoUsuario(uId) {
+    const ativa = i => i.status !== 'cancelada';
+    const recente = i => i.canceladaEm || i.criadaEm || '';
+    const porAtividade = new Map();
+    inscricoesDoUsuario(uId).forEach(i => {
+      const atual = porAtividade.get(i.atividadeId);
+      if (!atual || (ativa(i) && !ativa(atual)) ||
+          (ativa(i) === ativa(atual) && recente(i) > recente(atual))) porAtividade.set(i.atividadeId, i);
+    });
+    return inscricoesDoUsuario(uId).filter(i => porAtividade.get(i.atividadeId) === i);
+  }
+
+  /* Gestão da atividade: um participante aparece uma vez (a inscrição vigente; a cancelada antiga
+     só se for a única). */
+  function inscricoesVigentesDaAtividade(atvId) {
+    const ativa = i => i.status !== 'cancelada';
+    const recente = i => i.canceladaEm || i.criadaEm || '';
+    const porUsuario = new Map();
+    inscricoesDaAtividade(atvId).forEach(i => {
+      const atual = porUsuario.get(i.usuarioId);
+      if (!atual || (ativa(i) && !ativa(atual)) ||
+          (ativa(i) === ativa(atual) && recente(i) > recente(atual))) porUsuario.set(i.usuarioId, i);
+    });
+    return inscricoesDaAtividade(atvId).filter(i => porUsuario.get(i.usuarioId) === i);
+  }
 
   const confirmadas = atvId =>
     state().inscricoes.filter(i => i.atividadeId === atvId && (i.status === 'confirmada' || i.status === 'concluida')).length;
@@ -64,7 +92,7 @@
 
   Object.assign(DB, {
     usuario, local, evento, atividade, certificado, atividadesDoEvento,
-    inscricoesDaAtividade, inscricoesDoUsuario, confirmadas, naFila,
+    inscricoesDaAtividade, inscricoesDoUsuario, inscricoesPorAtividadeDoUsuario, inscricoesVigentesDaAtividade, confirmadas, naFila,
     presencasDaAtividade, temPresenca, certificadosDoUsuario, certificadoDe,
     inscricaoAtiva, vagasRestantes, situacao, presencasPendentes, temPresencaValidada,
     presencaDe

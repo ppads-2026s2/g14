@@ -10,6 +10,7 @@ const App = {
   agendaBusca: {},
   checkinAtv: null,
   checkinMetodo: 'nfc',
+  eadAtv: null,
   dashEvento: '',
   relBusca: '',
   relFiltro: {},

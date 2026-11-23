@@ -145,28 +145,40 @@
      (código síncrono). Aqui esse marcador é levado ao banco junto com a gravação
      das demais entidades.
      ------------------------------------------------------------------ */
-  const pendentesLocais = () => new Set(state().inscricoes
-    .filter(i => i.bancoId && i.reconfirmacaoPendente).map(i => i.bancoId));
+    const pendentesLocais = () => {
+    const inscricoes = state()?.inscricoes;
+
+    if (!Array.isArray(inscricoes)) {
+      console.warn(
+        'Lista local de inscrições indisponível para reconfirmação.'
+      );
+      return new Set();
+    }
+
+    return new Set(
+      inscricoes
+        .filter(i => i && i.bancoId && i.reconfirmacaoPendente)
+        .map(i => i.bancoId)
+    );
+  };
   let baseReconfirmacao = new Set();
 
   async function persistirReconfirmacoes() {
     const novos = [...pendentesLocais()].filter(id => !baseReconfirmacao.has(id));
-    if (!novos.length) return;
-    const { error } = await supabaseClient.rpc('marcar_reconfirmacao', { p_inscricoes: novos });
-    if (error) throw new Error('Falha ao registrar reconfirmações: ' + error.message);
-    novos.forEach(id => baseReconfirmacao.add(id));
+    for (const id of novos) {
+      const { data, error } = await supabaseClient.rpc('marcar_reconfirmacao', { p_inscricoes: [id] });
+      if (error) throw new Error('Falha ao registrar reconfirmação: ' + error.message);
+      if (data !== 1) throw new Error('O Supabase não confirmou a reconfirmação da inscrição.');
+      baseReconfirmacao.add(id);
+    }
   }
 
-  const gravarOriginal = DB.agendarGravacaoSupabase;
-  DB.agendarGravacaoSupabase = async function () {
-    await gravarOriginal();
-    await persistirReconfirmacoes();
-  };
+  DB.persistirReconfirmacoes = persistirReconfirmacoes;
 
   const sincronizarOriginal = DB.sincronizarSupabase;
-  DB.sincronizarSupabase = async function () {
-    const r = await sincronizarOriginal();
-    baseReconfirmacao = pendentesLocais();
+  DB.sincronizarSupabase = async function (opcoes) {
+    const r = await sincronizarOriginal(opcoes);
+    if (!r.pendenciasPreservadas) baseReconfirmacao = pendentesLocais();
     return r;
   };
 

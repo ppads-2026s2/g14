@@ -66,7 +66,7 @@ Views.admin_ac = function () {
         if (!s.voluntarios.length) h += UI.vazio('🤝', 'Nenhum voluntário registrado');
         else {
           h += '<div class="table-wrap"><table><thead><tr><th>Voluntário</th><th>Evento</th><th>Função</th>' +
-            '<th class="num">Horas</th><th>Tipo</th><th>Registrado em</th><th></th></tr></thead><tbody>';
+            '<th class="num">Horas</th><th>Situação</th><th>Tipo</th><th>Registrado em</th><th></th></tr></thead><tbody>';
           s.voluntarios.forEach(v => {
             const u = DB.usuario(v.usuarioId), ev = DB.evento(v.eventoId);
             h += '<tr><td style="font-weight:600">' + E(u ? u.nome : '—') +
@@ -75,10 +75,14 @@ Views.admin_ac = function () {
               '<td>' + E(ev ? ev.sigla : '—') + '<div class="sub">' + E(ev ? ev.titulo : '') + '</div></td>' +
               '<td>' + E(v.funcao) + (v.observacao ? '<div class="sub">' + E(v.observacao) + '</div>' : '') + '</td>' +
               '<td class="num">' + (v.horas ? v.horas + 'h' : '<span class="badge warn">a informar</span>') + '</td>' +
+              '<td>' + badgeVoluntario(v) + '</td>' +
               '<td><span class="badge ' + (v.tipo === 'apo' ? 'info' : 'brand') + '">' + v.tipo.toUpperCase() + '</span></td>' +
               '<td class="sub nowrap">' + DB.fmtData(v.registradoEm) + '</td>' +
-              '<td class="nowrap" style="text-align:right"><button class="btn btn-sm" data-edvol="' + v.id + '">Editar</button> ' +
-              '<button class="btn btn-sm btn-danger" data-rmvol="' + v.id + '">Excluir</button></td></tr>';
+              '<td class="nowrap" style="text-align:right">' +
+                (Number(v.horas || 0) && v.validada === false
+                  ? '<button class="btn btn-sm btn-primary" data-valvol="' + v.id + '">Validar horas</button> ' : '') +
+                '<button class="btn btn-sm" data-edvol="' + v.id + '">Editar</button> ' +
+                '<button class="btn btn-sm btn-danger" data-rmvol="' + v.id + '">Excluir</button></td></tr>';
           });
           h += '</tbody></table></div>';
         }
@@ -91,6 +95,13 @@ Views.admin_ac = function () {
       if (UI.$('#novoVol')) UI.$('#novoVol').onclick = () => formVoluntario(null);
       if (UI.$('#novoAc')) UI.$('#novoAc').onclick = () => formRegistroAc(null);
       UI.$$('[data-edvol]', root).forEach(b => b.onclick = () => formVoluntario(DB.state().voluntarios.find(v => v.id === b.dataset.edvol)));
+      UI.$$('[data-valvol]', root).forEach(b => b.onclick = () => {
+        const v = DB.state().voluntarios.find(x => x.id === b.dataset.valvol);
+        if (DB.validarHorasVoluntario(b.dataset.valvol, App.usuario.id))
+          UI.toast('Horas de voluntariado validadas.', 'ok',
+            (v ? DB.usuario(v.usuarioId).nome : 'O aluno') + ' foi avisado.');
+        App.render();
+      });
       UI.$$('[data-edac]', root).forEach(b => b.onclick = () =>
         formRegistroAc((DB.state().registrosAcManuais || []).find(r => r.id === b.dataset.edac)));
       UI.$$('[data-rmac]', root).forEach(b => b.onclick = () => UI.confirmar('Excluir lançamento',
@@ -107,8 +118,10 @@ Views.admin_ac = function () {
           corpo: '<div class="table-wrap"><table><thead><tr><th>Data</th><th>Evento</th><th>Atividade / função</th>' +
             '<th>Origem</th><th>Tipo</th><th class="num">Horas</th><th>Comprovante</th></tr></thead><tbody>' +
             linhas.map(l => '<tr><td class="nowrap">' + DB.fmtData(l.data) + '</td><td class="sub">' + E(l.evento) + '</td>' +
-              '<td>' + E(l.atividade) + '</td><td>' + (l.origem === 'voluntariado' ? 'Voluntariado' : 'Participação') + '</td>' +
-              '<td><span class="tag">' + l.tipo.toUpperCase() + '</span></td><td class="num">' + l.horas + 'h</td>' +
+              '<td>' + E(l.atividade) + '</td><td>' + (l.origem === 'voluntariado' ? 'Voluntariado' : 'Participação') +
+                (l.pendente ? ' <span class="badge warn">a validar</span>' : '') + '</td>' +
+              '<td><span class="tag">' + l.tipo.toUpperCase() + '</span></td><td class="num">' +
+                (Number(l.horas || 0) ? l.horas + 'h' : '<span class="muted">a informar</span>') + '</td>' +
               '<td class="mono sub">' + (l.comprovante ? E(l.comprovante) : '—') + '</td></tr>').join('') +
             '</tbody></table></div>',
           acoes: '<button class="btn" data-fechar>Fechar</button>'
@@ -124,6 +137,23 @@ Views.admin_ac = function () {
   };
 };
 
+/* Seletor múltiplo fechado: só abre ao clicar, tem busca e mostra quem foi marcado. */
+function seletorVoluntarios() {
+  const pessoas = DB.state().usuarios.filter(u => DB.perfilValido(u))
+    .slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return '<div class="multiselect" id="vUBox">' +
+    '<button type="button" class="multiselect-toggle" id="vUToggle" aria-expanded="false" aria-controls="vUPanel">' +
+      '<span class="resumo muted" id="vUResumo">Selecione as pessoas</span>' +
+      '<span class="caret">▾</span></button>' +
+    '<div class="multiselect-panel" id="vUPanel" hidden>' +
+      '<input type="search" id="vUBusca" placeholder="Buscar por nome ou RA" autocomplete="off">' +
+      '<div class="multiselect-list" id="vULista">' +
+        pessoas.map(u => '<label class="check"><input type="checkbox" value="' + u.id +
+          '" data-nome="' + E(u.nome) + '"><span>' + E(u.nome) +
+          (u.ra ? ' <span class="txt-sub">' + E(u.ra) + '</span>' : '') + '</span></label>').join('') +
+      '</div></div></div>';
+}
+
 function formVoluntario(v, pre) {
   const novo = !v;
   const d = Object.assign({ eventoId: null, atividadeId: null }, v || {}, pre || {});
@@ -138,8 +168,7 @@ function formVoluntario(v, pre) {
       '<div id="vAviso"></div>' +
       (novo
         ? '<div class="field"><label>Voluntários <span class="muted">(selecione um ou mais)</span></label>' +
-          '<select id="vU" class="multi" multiple size="7">' + UI.optUsuarios() + '</select>' +
-          '<div class="help">Segure ⌘ ou Ctrl para marcar várias.</div></div>'
+          seletorVoluntarios() + '</div>'
         : '<div class="field"><label>Voluntário</label><select id="vU">' + UI.optUsuarios(v.usuarioId) + '</select></div>') +
       '<div class="row"><div class="field" style="flex:2"><label>Função exercida</label>' +
         '<input type="text" id="vF" value="' + E(novo ? '' : v.funcao) + '" placeholder="Recepção e credenciamento"></div>' +
@@ -148,6 +177,9 @@ function formVoluntario(v, pre) {
       '<div class="field"><label>Tipo</label><select id="vT">' +
         '<option value="ac"' + (!novo && v.tipo === 'ac' ? ' selected' : '') + '>AC</option>' +
         '<option value="apo"' + (!novo && v.tipo === 'apo' ? ' selected' : '') + '>APO</option></select></div></div>' +
+      (!novo ? '<div class="help" style="margin:-6px 0 12px">' + (v.validada === false
+        ? 'As horas ficam aguardando a validação do professor.'
+        : 'Horas já validadas — alterar o valor exige nova validação.') + '</div>' : '') +
       '<div class="field"><label>Observação</label><input type="text" id="vO" value="' + E(novo ? '' : v.observacao) + '"></div>',
     acoes: '<button class="btn" data-fechar>Cancelar</button>' +
            '<button class="btn btn-primary" id="vSalvar">' + (novo ? 'Inscrever' : 'Salvar') + '</button>',
@@ -161,6 +193,33 @@ function formVoluntario(v, pre) {
       };
       selEv.onchange = checarEvento; checarEvento();
 
+      if (novo) {
+        const painel = ov.querySelector('#vUPanel');
+        const botao = ov.querySelector('#vUToggle');
+        const resumo = ov.querySelector('#vUResumo');
+        const busca = ov.querySelector('#vUBusca');
+        const caixas = () => [...ov.querySelectorAll('#vULista input[type=checkbox]')];
+        const marcarResumo = () => {
+          const nomes = caixas().filter(c => c.checked).map(c => c.dataset.nome);
+          resumo.textContent = !nomes.length ? 'Selecione as pessoas'
+            : nomes.length <= 2 ? nomes.join(', ')
+            : nomes.length + ' pessoas selecionadas';
+          resumo.classList.toggle('muted', !nomes.length);
+        };
+        botao.onclick = () => {
+          painel.hidden = !painel.hidden;
+          botao.setAttribute('aria-expanded', String(!painel.hidden));
+          if (!painel.hidden) setTimeout(() => busca.focus(), 20);
+        };
+        busca.oninput = () => {
+          const termo = busca.value.trim().toLowerCase();
+          caixas().forEach(c => {
+            c.parentNode.hidden = !!termo && c.parentNode.textContent.toLowerCase().indexOf(termo) < 0;
+          });
+        };
+        caixas().forEach(c => c.onchange = marcarResumo);
+      }
+
       ov.querySelector('#vSalvar').onclick = () => {
         const funcao = ov.querySelector('#vF').value.trim();
         if (!funcao) return UI.toast('Informe a função exercida.', 'danger');
@@ -172,18 +231,20 @@ function formVoluntario(v, pre) {
         };
 
         if (novo) {
-          const ids = Array.from(ov.querySelector('#vU').selectedOptions).map(o => o.value);
+          const ids = [...ov.querySelectorAll('#vULista input[type=checkbox]:checked')].map(c => c.value);
           if (!ids.length) return UI.toast('Selecione ao menos uma pessoa.', 'danger');
           const r = DB.salvarVoluntariosEmLote(ids.map(id => Object.assign({ usuarioId: id }, base)));
           if (r.erro) return UI.toast('Não foi possível registrar', 'danger', r.erro);
           UI.fecharModal();
           UI.toast(r.registrados + ' voluntário(s) inscrito(s).', r.registrados ? 'ok' : 'warn',
             (r.repetidos ? r.repetidos + ' já estavam registrados. ' : '') +
-            (horas === null ? 'Horas podem ser informadas depois.' : ''));
+            (horas === null ? 'Horas podem ser informadas depois.' : 'As horas aguardam validação do professor.'));
         } else {
+          const mudouHoras = Number(horas || 0) !== Number(v.horas || 0);
           const r = DB.salvarVoluntario(Object.assign({ id: v.id, usuarioId: ov.querySelector('#vU').value }, base));
           if (r && r.erro) return UI.toast('Não foi possível salvar', 'danger', r.erro);
-          UI.fecharModal(); UI.toast('Registro atualizado.', 'ok');
+          UI.fecharModal();
+          UI.toast('Registro atualizado.', 'ok', mudouHoras ? 'As horas aguardam nova validação.' : null);
         }
         App.render();
       };

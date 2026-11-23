@@ -20,9 +20,11 @@ Object.assign(App, {
         { r: '#/admin/agenda',  ic: '🏛️', t: 'Agenda e disponibilidade' }
       ]},
       { g: 'Durante o evento', itens: [
-        { r: '#/admin/checkin', ic: '📡', t: 'Presenças' }
+        { r: '#/admin/checkin', ic: '📡', t: 'Presenças' },
+        { r: '#/admin/ead',     ic: '📺', t: 'Participação EaD' }
       ]},
       { g: 'Registros', itens: [
+        { r: '#/admin/certificados', ic: '📜', t: 'Conferir certificados' },
         { r: '#/admin/ac',         ic: '🧾', t: 'AC e voluntariado' },
         { r: '#/admin/evidencias', ic: '📷', t: 'Fotos dos eventos' }
       ]},
@@ -38,6 +40,7 @@ Object.assign(App, {
       ]},
       { g: 'Durante o evento', itens: [
         { r: '#/admin/checkin',      ic: '📡', t: 'Presenças' },
+        { r: '#/admin/ead',          ic: '📺', t: 'Participação EaD' },
         { r: '#/admin/certificados', ic: '📜', t: 'Certificados' }
       ]},
       { g: 'Acompanhar', itens: [
@@ -63,7 +66,9 @@ Object.assign(App, {
     cancelarEvento:  ['professor', 'organizador'],  // US06 — cancelar
     inscricoes:      ['professor', 'organizador'],  // operação das inscrições
     presencas:       ['professor', 'organizador'],  // US16 — validar check-in
-    certificados:    ['professor'],                 // US17/US19 — emitir e conferir
+    ead:             ['professor', 'organizador'],  // participação EaD (transmissão no YouTube)
+    certificados:    ['professor'],                 // US17 — emitir certificados
+    verificarCertificados: ['professor', 'organizador'], // US19 — conferir autenticidade
     ac:              ['professor', 'organizador'],  // US20 — registrar AC/APO
     voluntarios:     ['professor', 'organizador'],  // US22 — registrar voluntários
     evidencias:      ['professor', 'organizador'],  // US23 — fotos do evento
@@ -89,7 +94,7 @@ Object.assign(App, {
     if (this.usuario.perfil === 'professor') return null;               // Administrador/Gestor: acesso total
     if (this.usuario.perfil === 'organizador')
       return comuns.concat(['admin_eventos', 'admin_agenda', 'admin_inscricoes',
-                            'admin_checkin', 'admin_ac', 'admin_evidencias']);
+                            'admin_checkin', 'admin_ead', 'admin_certificados', 'admin_ac', 'admin_evidencias']);
     return comuns.concat(['minhas']);
   }
 });

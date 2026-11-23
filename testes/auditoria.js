@@ -204,6 +204,11 @@ App.aba=null;
 t('US19 conferência por código funciona', DB.verificarCertificado(DB.state().certificados[0].codigo).valido);
 t('US19 código inexistente é recusado', !DB.verificarCertificado('CERT-2026-XXXX-XXXX-XXXX').valido);
 t('US19 restrito à organização', App.PODE.certificados.join()==='professor');
+t('US18 download de PDF implementado', typeof UI.baixarPdfCertificado==='function' &&
+  Views.certificado({id:DB.state().certificados[0].id}).acoes.indexOf('Baixar PDF')>0);
+t('US17 palestrantes recebem certificado', DB.emitirCertificadosPalestrantes('A4').emitidos===1);
+t('US17 emissão automática após encerramento', typeof DB.emitirCertificadosAutomaticos==='function');
+t('US19 organizador pode conferir', App.PODE.verificarCertificados.indexOf('organizador')>=0);
 
 US('US20–US22','AC, APO e voluntariado');
 t('US20 vincula automaticamente à presença', DB.registrosAC('U5').some(l=>l.origem==='participacao'));
@@ -212,12 +217,23 @@ t('US20 alerta quando não há presença', abrir(function(){formRegistroAc(null)
 t('US20 mantém pendente até a regra ser definida', abrir(function(){formRegistroAc(null)}).corpo.indexOf('pendente')>0);
 t('US20 separa AC de APO', DB.totalHorasAC('U11','apo')>0 && DB.totalHorasAC('U5','ac')>0);
 t('US21 aluno consulta o extrato', tela('minhas',{},'U5').indexOf('Extrato de participação')>0 || (App.aba='ac', tela('minhas',{},'U5').indexOf('Horas')>0));
-t('US22 registro em lote', abrir(function(){formVoluntario(null,{eventoId:'E1'})}).corpo.indexOf('multiple')>0);
+t('US22 registro em lote', abrir(function(){formVoluntario(null,{eventoId:'E1'})}).corpo.indexOf('vULista')>0);
 t('US22 aceita professores', abrir(function(){formVoluntario(null,{eventoId:'E1'})}).corpo.indexOf('Cássia')>0);
 t('US22 horas opcionais', DB.salvarVoluntario({usuarioId:'U15',eventoId:'E1',funcao:'Apoio',horas:null,tipo:'ac'}).horas===null);
 t('US22 bloqueia evento desabilitado', !!DB.salvarVoluntario({usuarioId:'U15',eventoId:'E3',funcao:'x',horas:1,tipo:'ac'}).erro);
 t('US22 campo no modal de evento', fe.corpo.indexOf('Inscrever voluntários')>0 && fe.corpo.indexOf('Adicionar organizadores')>0);
 t('US22 botão na página de inscrições', acoes('admin_inscricoes',{id:'A5'}).indexOf('Inscrever voluntário')>0);
+var vAud=DB.salvarVoluntario({usuarioId:'U12',eventoId:'E1',funcao:'Apoio de sala',horas:3,tipo:'ac'});
+t('US22 horas do voluntário nascem pendentes',
+  vAud.validada===false && DB.voluntariosPendentesDoEvento('E1').some(v=>v.id===vAud.id));
+t('US22 professor valida as horas do voluntário', DB.validarHorasVoluntario(vAud.id,'U3')===true);
+t('US22 aluno é avisado e o aviso abre o extrato',
+  DB.avisosDoUsuario('U12').some(a=>a.titulo==='Horas de voluntariado validadas' && a.rota==='#/minhas/ac'));
+t('US22 aluno voluntário vê o vínculo no evento',
+  tela('evento',{id:'E1'},'U5').indexOf('Você é voluntário')>0 &&
+  tela('evento',{id:'E1'},'U5').indexOf('#/minhas/ac')>0);
+t('US22 gestão lista voluntários e valida horas',
+  tela('admin_inscricoes',{id:'A7'}).indexOf('Validar horas')>0);
 
 US('US23','Registrar fotos do evento');
 t('fluxo: anexa e associa ao evento/atividade', tela('admin_evidencias').indexOf('Anexar')>0);

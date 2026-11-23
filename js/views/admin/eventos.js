@@ -107,6 +107,7 @@ function menuAtividade(a) {
       ov.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
         DB.mudarStatusAtividade(a.id, b.dataset.st);
         if (!(await UI.persistirSupabase())) return;
+        App._agendaSincronizando = false;
         UI.fecharModal(); UI.toast('Atividade marcada como ' + b.dataset.st + '.', 'ok'); App.render();
       });
       ov.querySelector('[data-comunicar]').onclick = () => formComunicado(a);
@@ -115,10 +116,9 @@ function menuAtividade(a) {
       const bv = ov.querySelector('[data-addvol]');
       if (bv) bv.onclick = () => { UI.fecharModal(); formVoluntario(null, { eventoId: a.eventoId, atividadeId: a.id }); };
       const bl = ov.querySelector('[data-liberarlink]');
-      if (bl) bl.onclick = async () => {
-        const n = DB.liberarLinkAgora(a.id);
-        if (!(await UI.persistirSupabase())) return;
-        UI.fecharModal(); UI.toast('Link liberado.', 'ok', n + ' inscrito(s) avisado(s).'); App.render();
+      if (bl) bl.onclick = () => {
+        DB.liberarLinkAgora(a.id);
+        UI.fecharModal(); UI.toast('Link liberado nesta sessão.', 'ok'); App.render();
       };
     }
   });
@@ -148,6 +148,7 @@ function formCancelamento(a) {
         if (!(await UI.persistirSupabase())) return;
         UI.fecharModal();
         UI.toast('Atividade cancelada.', 'warn', r + ' pessoa(s) avisada(s).');
+        App._agendaSincronizando = false;
         App.render();
       };
     }
@@ -175,6 +176,7 @@ function formCancelamentoEvento(ev) {
       if (!(await UI.persistirSupabase())) return;
       UI.fecharModal();
       UI.toast('Evento cancelado.', 'warn', r.atividades + ' atividade(s) e ' + r.notificados + ' aviso(s) enviados.');
+      App._agendaSincronizando = false;
       App.render();
     }
   });
