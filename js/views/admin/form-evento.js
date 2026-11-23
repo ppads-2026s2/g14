@@ -134,7 +134,9 @@ function formEvento(ev) {
         msgVol = r.erro ? r.erro : r.registrados + ' voluntário(s) inscrito(s).';
       }
       if (!(await UI.persistirSupabase())) return;
-      UI.fecharModal(); UI.toast('Evento salvo.', 'ok', msgVol); App.render();
+      UI.fecharModal(); UI.toast('Evento salvo.', 'ok', msgVol);
+      App._agendaSincronizando = false;
+      App.render();
       };
     }
   });
@@ -263,6 +265,8 @@ function formAtividade(a, pre) {
           const r = DB.salvarAtividade(dd);
           if (!(await UI.persistirSupabase())) return;
           UI.fecharModal();
+          /* marca agenda para re-sincronizar na próxima abertura */
+          App._agendaSincronizando = false;
           if (r.mudancas.length && r.notificados)
             UI.toast('Atividade remarcada — ' + r.notificados + ' pessoa(s) avisada(s).', 'warn',
               'Mudou: ' + r.mudancas.join('; ') + '. Aguardando reconfirmação.');

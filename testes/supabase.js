@@ -132,11 +132,14 @@ const tabelasFake = {
 };
 const exclusoesFake = [];
 const gravacoesFake = [];
+let erroFake = null;
 globalThis.supabaseClient = {
   from: tabela => {
     const consulta = { modo: 'select', linhas: null, filtros: [] };
     const executar = () => {
       if (consulta.modo === 'select') return { data: tabelasFake[tabela] || [], error: null };
+      if (erroFake && erroFake.tabela === tabela && erroFake.modo === consulta.modo)
+        return { data: null, error: erroFake.error };
       if (consulta.modo === 'delete') {
         exclusoesFake.push({ tabela, filtros: consulta.filtros.slice() });
         tabelasFake[tabela] = (tabelasFake[tabela] || []).filter(r => !consulta.filtros.every(([coluna, valor]) => r[coluna] === valor));
@@ -196,6 +199,16 @@ DB.sincronizarSupabase().then(async () => {
   await DB.agendarGravacaoSupabase();
   t('atualiza a base remota após excluir e não repete a exclusão', exclusoesFake.filter(x => x.tabela === 'atividade').length === 1);
 
+  const usuarioRemoto = stateTeste.usuarios.find(u => u.id === 'U1' || u.legacy_id === 'U1');
+  if (usuarioRemoto) {
+    const gravacoesAntes = gravacoesFake.length, exclusoesAntes = exclusoesFake.length;
+    usuarioRemoto.nome = 'Nome local que não deve sobrescrever o banco';
+    await DB.agendarGravacaoSupabase();
+    t('não tenta gravar nem excluir usuário já existente no Supabase (evita 401 de RLS)',
+      gravacoesFake.length === gravacoesAntes && exclusoesFake.length === exclusoesAntes &&
+      tabelasFake.usuario.find(u => u.legacy_id === 'U1').nome === 'Teste');
+  }
+
   tabelasFake.usuario.push({ id: 'uuid-u-sem-legado', legacy_id: null, identificacao_institucional: 'RA-TESTE', nome: 'Nome original', email: 'ra@example.test', perfil: 'aluno', cargo: null, unidade: null, cracha: null, stricto: null });
   await DB.sincronizarSupabase();
   const usuarioTeste = stateTeste.usuarios.find(u => u.id === 'uuid-u-sem-legado');
@@ -235,6 +248,19 @@ DB.sincronizarSupabase().then(async () => {
     !!relacaoNova && linhaEventoNova.responsavel_id === linhaUsuarioNova.id &&
     linhaAtividadeNova.evento_id === linhaEventoNova.id && linhaAtividadeNova.local_id === 'uuid-local-L_NOVO' &&
     linhaBloqueioNovo.local_id === 'uuid-local-L_NOVO');
+
+  // RLS: as tabelas tinham SELECT/INSERT, mas não UPDATE/DELETE. O upsert de uma
+  // linha existente cai no caminho de UPDATE e o banco recusa a gravação.
+  const localEditado = stateTeste.locais.find(l => l.id === 'L1');
+  const nomeOriginal = localEditado.nome;
+  localEditado.nome = 'Sala renomeada';
+  erroFake = { tabela: 'local', modo: 'upsert', error: { code: '42501', message: 'new row violates row-level security policy (USING expression) for table "local"' } };
+  let mensagemRls = '';
+  try { await DB.agendarGravacaoSupabase(); } catch (e) { mensagemRls = e.message; }
+  erroFake = null;
+  localEditado.nome = nomeOriginal;
+  t('erro de RLS na edição aponta a migração de políticas de escrita',
+    /20261122_politicas_escrita\.sql/.test(mensagemRls) && /local/.test(mensagemRls), mensagemRls);
 }).catch(e => {
   t('exclui atividade antiga pelo UUID quando legacy_id é nulo', false, e.message);
 }).finally(() => {

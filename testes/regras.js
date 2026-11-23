@@ -181,6 +181,26 @@ var semCh=DB.salvarAtividade({eventoId:'E3',titulo:'Sem carga horária',descrica
   vagas:50,cargaHoraria:0,filaHabilitada:false,permiteCancelamento:true}).atividade;
 t('sem carga horária não emite', !!DB.emitirCertificados(semCh.id).erro);
 
+sec('US17 — palestrantes e emissão automática');
+var pal=DB.emitirCertificadosPalestrantes('A4');
+t('palestrante recebe certificado', pal.emitidos===1, JSON.stringify(pal));
+var pal2=DB.emitirCertificadosPalestrantes('A4');
+t('palestrante não é duplicado', pal2.emitidos===0 && pal2.jaExistiam===1, JSON.stringify(pal2));
+var certPal=DB.state().certificados.find(c=>c.tipo==='palestrante' && c.atividadeId==='A4');
+t('verificação mostra o nome do palestrante', /Ana Beatriz Cunha/.test(DB.verificarCertificado(certPal.codigo).usuario.nome));
+var grupos=DB.salvarAtividade({eventoId:'E3',titulo:'Mesa com bancas',descricao:'',categoria:'palestra',
+  modalidade:'presencial',localId:'L2',link:'',inicio:'2026-11-11T19:00',fim:'2026-11-11T21:00',
+  vagas:20,cargaHoraria:1,filaHabilitada:false,permiteCancelamento:true,
+  convidados:'Bancas: Itaú, Totvs e Serasa'}).atividade;
+t('grupos não viram palestrantes', DB.emitirCertificadosPalestrantes(grupos.id).emitidos===0);
+t('palestrante exige carga horária', !!DB.emitirCertificadosPalestrantes(semCh.id).erro);
+DB.emitirCertificadosAutomaticos();
+t('emissão automática cobre atividades encerradas',
+  DB.state().certificados.some(c=>c.tipo==='palestrante' && c.atividadeId==='A1' && /Helena Vasques/.test(c.nome)));
+var totalAuto=DB.state().certificados.length;
+DB.emitirCertificadosAutomaticos();
+t('emissão automática é idempotente', DB.state().certificados.length===totalAuto);
+
 sec('US20 — lançamento manual de AC');
 var antes=DB.totalHorasAC('U6','ac');
 DB.salvarRegistroAc({usuarioId:'U6',atividadeId:'A3',horas:2,tipo:'ac',observacao:'Assistiu pela transmissão.',registradoPor:'U3',pendente:false});
@@ -221,6 +241,24 @@ t('individual bloqueia duplicidade', !!DB.salvarVoluntario({usuarioId:'U7',event
 t('lote recusado em evento desabilitado',
   !!DB.salvarVoluntariosEmLote([{usuarioId:'U10',eventoId:'E3',funcao:'x',horas:1,tipo:'ac'}]).erro);
 t('horas de voluntariado entram no extrato', DB.registrosAC('U7').some(l=>l.origem==='voluntariado'));
+
+/* US22 — validação das horas pelo professor */
+var antesVol=DB.totalHorasAC('U12','ac');
+var vNovo=DB.salvarVoluntario({usuarioId:'U12',eventoId:'E1',funcao:'Apoio de sala',horas:3,tipo:'ac'});
+t('horas novas do voluntário nascem pendentes',
+  vNovo.validada===false && DB.voluntariosPendentesDoEvento('E1').some(v=>v.id===vNovo.id));
+t('horas pendentes não somam no extrato', DB.totalHorasAC('U12','ac')===antesVol);
+t('extrato marca as horas como a validar',
+  DB.registrosAC('U12').some(l=>l.origem==='voluntariado' && l.pendente));
+t('professor valida as horas', DB.validarHorasVoluntario(vNovo.id,'U3')===true && vNovo.validada===true);
+t('horas validadas somam no extrato', DB.totalHorasAC('U12','ac')===antesVol+3);
+t('aluno é avisado da validação com link para o extrato',
+  DB.avisosDoUsuario('U12').some(a=>a.titulo==='Horas de voluntariado validadas' && a.rota==='#/minhas/ac'));
+DB.salvarVoluntario({id:vNovo.id,usuarioId:'U12',eventoId:'E1',funcao:'Apoio de sala',horas:5,tipo:'ac'});
+t('alterar as horas exige nova validação', vNovo.validada===false);
+var nVal=DB.validarTodasHorasVoluntario('E4','U2');
+t('validação em lote do evento', nVal>=2 &&
+  DB.voluntariosDoEvento('E4').filter(v=>Number(v.horas||0)>0).every(v=>v.validada===true));
 
 sec('US07 — catálogo');
 t('cancelada não conta como disponível', DB.situacao(DB.atividade('A9'))==='cancelada');

@@ -13,6 +13,15 @@ não na tela: duas pessoas disputando a última vaga são atendidas uma por vez,
 vaga para o primeiro da fila na mesma transação. Detalhes e ordem de setup em `tabelas-supabase.md`.
 Como a página agora precisa do banco, abra-a por um servidor local (`npx serve`), não por duplo clique.
 
+### Permissões das tabelas
+
+As seis entidades (`usuario`, `local`, `bloqueio_local`, `evento`, `atividade`,
+`evento_organizador`) precisam de políticas de **SELECT, INSERT, UPDATE e DELETE**.
+Sem as de UPDATE/DELETE, editar um registro existente falha com
+*row-level security policy*: o app grava com `upsert`, e o banco executa o caminho
+de UPDATE quando a linha já existe. Rode uma vez
+`supabase/migrations/20261122_politicas_escrita.sql` no **SQL Editor** do Supabase.
+
 ## Como executar
 
 O protótipo inteiro vive na pasta **`prototipo-ads/`** — nada dele depende de arquivos de
@@ -37,10 +46,11 @@ São **três logins**, e a divisão segue o detalhamento de user stories:
 |---|---|---|
 | **Aluna** — Participante | Isadora Castelo (RA 32210455) | US07–US15, US18, US21 |
 | **Organizadora** — Equipe de apoio | Elisângela Souza | **US03, US05, US06, US16, US20, US22, US23** |
-| **Professora** — Administrador/Gestor | Cássia Moreira | todas as do organizador **+ US02, US04, US17, US19, US26, US27** |
+| **Professora** — Administrador/Gestor | Cássia Moreira | todas as do organizador **+ US02, US04, US17, US26, US27** (US19 é da organização) |
 
 Na prática, o que a organizadora **não** vê: cadastro de locais, criação de eventos e
-atividades, emissão e conferência de certificados, painel gerencial e relatórios.
+atividades, emissão de certificados, painel gerencial e relatórios. A organização também
+pode conferir certificados em **Conferir certificados**.
 Ela pode alterar, encerrar e cancelar o que já existe, consultar disponibilidade,
 validar presenças, lançar horas de AC, registrar voluntários e anexar fotos.
 
@@ -275,9 +285,9 @@ js/app.js                   sessão, permissões por perfil, roteador, layout
 | US14 | Check-in via QR Code | QR na área do aluno e na estação de presenças |
 | US15 | Check-in via NFC/MIFARE | Carteirinha como via principal; QR como alternativa |
 | US16 | Validar check-in e registrar presença | A leitura do aluno entra **pendente**; a organização valida (individual ou em lote); só presença validada gera certificado |
-| US17 | Emitir certificado em PDF | Emissão em lote; exige carga horária definida |
-| US18 | Acessar certificado | Minhas inscrições → Certificados → Abrir PDF |
-| US19 | Verificar autenticidade | Conferência por código único |
+| US17 | Emitir certificado em PDF | Emissão automática ao encerrar + reprocessamento manual; participantes e palestrantes; exige carga horária |
+| US18 | Acessar certificado | Minhas inscrições → Certificados → Abrir PDF; só o titular abre o documento (organização pode conferir) |
+| US19 | Verificar autenticidade | Conferência por código único, disponível para organização e Admin/Gestor |
 | US20 | Registrar horas de AC/APO | Consolidado automático **+ lançamento manual** com alerta quando não há presença e opção "pendente" até a coordenação definir a regra |
 | US21 | Consultar horas de AC | Extrato na área do aluno; pendentes não somam no total |
 | US22 | Registrar professores/voluntários | Ver a seção **Voluntários e equipe do evento** abaixo |
@@ -302,7 +312,20 @@ como AC ou APO. Há quatro caminhos até o registro:
 Regras aplicadas: o registro é **bloqueado** quando o evento não habilita voluntariado
 (a caixa fica esmaecida e explica o motivo); **horas são opcionais** e podem ser
 completadas depois (aparece "a informar" na lista); a mesma pessoa não é registrada duas
-vezes no mesmo evento; e as horas entram automaticamente no extrato de AC do voluntário.
+vezes no mesmo evento.
+
+**Validação das horas.** Como a presença nas atividades, as horas do voluntariado
+precisam do aval do professor antes de contar no extrato:
+
+- o registro nasce **pendente** ("horas a validar"); alterar o valor das horas exige
+  nova validação;
+- **Gerenciar → Voluntários do evento** lista os voluntários daquele evento com função,
+  horas e situação, e traz **Validar horas** por pessoa e **Validar todas as horas**;
+- **AC e voluntariado → aba Voluntários** repete a validação no escopo geral;
+- ao validar, o aluno recebe a notificação **Horas de voluntariado validadas**, que
+  abre direto o extrato em `#/minhas/ac`;
+- o aluno voluntário vê o card **Você é voluntário** no evento e na atividade, abaixo da
+  inscrição, com função, horas, situação e o atalho para as atividades complementares.
 
 > **Mudança de comportamento:** conforme o documento, o botão "Inscrever aluno" da página
 > de inscrições virou "Inscrever voluntário". Com isso não há mais inscrição manual de
@@ -343,8 +366,11 @@ erros e impedimentos, ausência de dados, regras de negócio e permissões).
   relógio do servidor.
 - **Os números de sala são fictícios.** Os prédios e edifícios são os reais do campus,
   mas "Sala 305", "Sala 208" e "Laboratório 12" foram inventados para o protótipo.
-- **Certificado em PDF** é gerado pela função de impressão do navegador
-  (*Salvar como PDF*), sem biblioteca de geração de PDF.
+- **Certificado em PDF** é gerado no navegador com jsPDF (botão *Baixar PDF*);
+  a opção *Imprimir* continua disponível como alternativa.
+- **Emissão automática** acontece na abertura do sistema para atividades encerradas;
+  o botão *Reprocessar/Emitir* da tela de Certificados cobre exceções.
+- **Palestrantes** citados no campo *Convidados* da atividade também recebem certificado.
 - **Sem autenticação real** — a escolha do perfil representa o login institucional.
 - **Sem notificações** por e-mail/push (fora do escopo obrigatório).
 - Fotos anexadas grandes podem estourar a cota do `localStorage`; nesse caso a evidência
