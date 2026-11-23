@@ -31,7 +31,7 @@
       vagasTotais,
       ocupacao: vagasTotais ? Math.round(confirm / vagasTotais * 100) : 0,
       comparecimento: confirm ? Math.round(pres.length / confirm * 100) : 0,
-      horasAC: state().voluntarios.reduce((s, v) => s + Number(v.horas || 0), 0) +
+      horasAC: state().voluntarios.filter(v => v.validada !== false).reduce((s, v) => s + Number(v.horas || 0), 0) +
                pres.reduce((s, p) => s + Number(atividade(p.atividadeId)?.cargaHoraria || 0), 0),
       evidencias: state().evidencias.filter(e => !eventoId || e.eventoId === eventoId).length,
       voluntarios: state().voluntarios.filter(v => !eventoId || v.eventoId === eventoId).length,

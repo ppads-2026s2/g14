@@ -7,6 +7,14 @@
   const copia = x => JSON.parse(JSON.stringify(x));
   const legado = r => r.legacy_id || r.id;
 
+  // RLS sem política de UPDATE/DELETE: o upsert de uma linha existente cai no UPDATE.
+  function erroBanco(acao, tabela, error) {
+    const detalhe = (error && error.message) || 'erro desconhecido';
+    const dica = (error && error.code === '42501') || /row-level security/i.test(detalhe)
+      ? ' Rode supabase/migrations/20261122_politicas_escrita.sql no SQL Editor do Supabase.' : '';
+    return new Error('Falha ao ' + acao + ' ' + tabela + ': ' + detalhe + dica);
+  }
+
   function dataCalendario(valor) {
     if (!valor) return valor;
     const texto = String(valor);
@@ -196,7 +204,7 @@
     if (error) throw new Error('Falha ao ler ' + tabela + ': ' + error.message);
     return data || [];
   }
-  // 'inscricao' é só lida aqui: quem escreve nela são as funções do banco (ver inscricoes-remoto.js).
+  // 'inscricao' é só lida: quem escreve nela são as funções do banco (inscricoes-remoto.js).
   const tabelasLeitura = tabelas.concat('inscricao');
   async function buscarTudo() {
     const valores = await Promise.all(tabelasLeitura.map(buscar));
@@ -208,16 +216,18 @@
       const mapa = ids[tabela];
       const bancoId = mapa && mapa.porLegado.get(linha.legacy_id);
       const existente = (baseRemota[tabela] || []).find(r => r.id === bancoId);
+      // Pessoas com legacy_id são gerenciadas no Supabase: o app não sobrescreve o cadastro.
+      if (existente && existente.legacy_id && tabela === 'usuario') continue;
       if (existente && !existente.legacy_id) {
         const atualizacao = Object.assign({}, linha);
         delete atualizacao.legacy_id;
         const { error } = await supabaseClient.from(tabela).update(atualizacao).eq('id', existente.id);
-        if (error) throw new Error('Falha ao gravar ' + tabela + ': ' + error.message);
+        if (error) throw erroBanco('gravar', tabela, error);
         continue;
       }
       const { data, error } = await supabaseClient.from(tabela)
         .upsert([linha], { onConflict: 'legacy_id' }).select('id,legacy_id');
-      if (error) throw new Error('Falha ao gravar ' + tabela + ': ' + error.message);
+      if (error) throw erroBanco('gravar', tabela, error);
       (data || []).forEach(r => {
         const antigo = legado(r);
         if (mapa) { mapa.porLegado.set(antigo, r.id); mapa.porBanco.set(r.id, antigo); }
@@ -229,12 +239,14 @@
     for (const r of antigas) {
       const k = chave(r);
       if (chaves.has(k)) continue;
+      // Pessoas com legacy_id são gerenciadas no Supabase: o app não as exclui.
+      if (tabela === 'usuario' && r.legacy_id) continue;
       const coluna = r.legacy_id ? 'legacy_id' : 'id';
       const valor = r.legacy_id || r.id;
       if (valor === null || valor === undefined || valor === '')
         throw new Error('Não foi possível excluir de ' + tabela + ': registro sem legacy_id e sem id do Supabase.');
       const { error } = await supabaseClient.from(tabela).delete().eq(coluna, valor);
-      if (error) throw new Error('Falha ao excluir de ' + tabela + ': ' + error.message);
+      if (error) throw erroBanco('excluir de', tabela, error);
       ids[tabela].porLegado.delete(k); ids[tabela].porBanco.delete(r.id);
     }
   }
@@ -244,27 +256,18 @@
     for (const r of antigas) if (!atuaisSet.has(chavePar(r))) {
       const { error } = await supabaseClient.from('evento_organizador').delete()
         .eq('evento_id', r.evento_id).eq('usuario_id', r.usuario_id);
-      if (error) throw new Error('Falha ao atualizar organizadores: ' + error.message);
+      if (error) throw erroBanco('atualizar', 'evento_organizador', error);
     }
     const novos = atuais.filter(r => !antigasSet.has(chavePar(r)));
     if (novos.length) {
       const { error } = await supabaseClient.from('evento_organizador').insert(novos);
-      if (error) throw new Error('Falha ao atualizar organizadores: ' + error.message);
+      if (error) throw erroBanco('atualizar', 'evento_organizador', error);
     }
   }
-  /* ------------------------------------------------------------------
-     BASE DE COMPARAÇÃO (baseRemota)
-     É o que ESTE cliente sabe que está no banco: o que ele carregou + o que ele
-     mesmo gravou. Nunca é preenchida com um novo SELECT * depois de gravar.
-
-     Motivo: se a base fosse relida do banco, ela passaria a conter registros
-     criados/alterados por OUTRAS pessoas. Aí, na gravação seguinte:
-       - um registro alheio "ausente" do estado local seria EXCLUÍDO do banco;
-       - um registro alheio "diferente" do estado local seria SOBRESCRITO
-         com a versão antiga que este cliente ainda tem em memória.
-     Com a base própria, só é excluído o que este cliente removeu e só é
-     gravado o que este cliente alterou.
-     ------------------------------------------------------------------ */
+  /* BASE DE COMPARAÇÃO (baseRemota): o que ESTE cliente carregou + gravou.
+     Nunca é relida do banco, senão registros de outras pessoas seriam excluídos
+     ou sobrescritos pela cópia antiga deste cliente. Só sai daqui o que este
+     cliente removeu e só entra o que ele alterou. */
   function recorteDoEstado() {
     // Cópia: a interface continua editando o estado enquanto as requisições
     // estão em andamento; o que foi gravado precisa ser exatamente o que
