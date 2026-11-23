@@ -5,6 +5,14 @@
   const copia = x => JSON.parse(JSON.stringify(x));
   const legado = r => r.legacy_id || r.id;
 
+  // RLS sem política de UPDATE/DELETE: o upsert de uma linha existente cai no UPDATE.
+  function erroBanco(acao, tabela, error) {
+    const detalhe = (error && error.message) || 'erro desconhecido';
+    const dica = (error && error.code === '42501') || /row-level security/i.test(detalhe)
+      ? ' Rode supabase/migrations/20261122_politicas_escrita.sql no SQL Editor do Supabase.' : '';
+    return new Error('Falha ao ' + acao + ' ' + tabela + ': ' + detalhe + dica);
+  }
+
   function dataCalendario(valor) {
     if (!valor) return valor;
     const texto = String(valor);
@@ -198,7 +206,7 @@
     if (error) throw new Error('Falha ao ler ' + tabela + ': ' + error.message);
     return data || [];
   }
-  // 'inscricao' é só lida aqui: quem escreve nela são as funções do banco (ver inscricoes-remoto.js).
+  // 'inscricao' é só lida: quem escreve nela são as funções do banco (inscricoes-remoto.js).
   const tabelasLeitura = tabelas.concat('inscricao');
   async function buscarTudo() {
     const valores = await Promise.all(tabelasLeitura.map(buscar));

@@ -63,6 +63,17 @@ Views.admin_agenda = function () {
       return h;
     },
     mount: function (root) {
+      /* ── sincronização com Supabase ao entrar na agenda ── */
+      if (DB.sincronizarSupabase && !App._agendaSincronizando) {
+        App._agendaSincronizando = true;
+        DB.sincronizarSupabase().then(function () {
+          App._agendaSincronizando = false;
+          App.render();
+        }).catch(function () {
+          App._agendaSincronizando = false;
+        });
+      }
+
       const b = UI.$('#qBuscar', root);
       if (b) b.onclick = () => {
         App.agendaBusca = {

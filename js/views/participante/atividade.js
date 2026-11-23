@@ -18,6 +18,7 @@ Views.atividade = function (params) {
       const rest = DB.vagasRestantes(a);
       const c = UI.cat(a.categoria), m = UI.mod(a.modalidade);
       const acesso = DB.linkLiberado(a);   // US25 — regra definida pelo organizador
+      const vol = App.usuario ? DB.voluntarioDe(a.eventoId, App.usuario.id) : null;
 
       let h = '<div class="grid g-2-1">';
 
@@ -115,6 +116,8 @@ Views.atividade = function (params) {
       }
       h += '</div></div>';
 
+      /* US22 — o aluno voluntário vê o vínculo logo abaixo da área de inscrição. */
+      if (vol) h += cardVoluntario(vol);
       /* participação EaD — transmissão pela TV Mackenzie no YouTube */
       h += blocoParticipacaoEad(a);
 

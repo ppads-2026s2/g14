@@ -21,6 +21,9 @@ Views.admin_inscricoes = function (params) {
       const pres = DB.presencasDaAtividade(a.id);
       const pendentes = DB.presencasPendentes(a.id);
       const reconf = ins.filter(i => i.reconfirmacaoPendente);
+      const vols = DB.voluntariosDoEvento(a.eventoId);
+      const volPend = vols.filter(v => v.validada === false);
+      const volComHoras = volPend.filter(v => Number(v.horas || 0) > 0);
 
       let h = '<div class="grid g4" style="margin-bottom:18px">' +
         stat('Confirmados', conf.length, a.vagas === null ? 'sem limite de vagas' : 'de ' + a.vagas + ' vagas') +
@@ -73,6 +76,37 @@ Views.admin_inscricoes = function (params) {
               (p ? '<button class="btn btn-sm" data-rmpres="' + p.id + '">Remover</button> '
                  : '<button class="btn btn-sm" data-pres="' + i.usuarioId + '">Marcar presença</button> ') +
               (i.status !== 'cancelada' && !p ? '<button class="btn btn-sm btn-danger" data-cnc="' + i.id + '">Cancelar</button>' : '') +
+            '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      }
+      h += '</div></div>';
+
+      /* US22 — horas do voluntariado aguardam validação, como a presença. */
+      h += '<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Voluntários do evento</h2>' +
+        '<div class="sub">' + vols.length + ' voluntário(s)' +
+          (volComHoras.length ? ' · ' + volComHoras.length + ' com horas a validar'
+            : (volPend.length ? ' · ' + volPend.length + ' sem horas informadas'
+              : (vols.length ? ' · horas em dia' : ''))) + '</div></div>' +
+        '<div class="right">' +
+          (volComHoras.length ? '<button class="btn btn-sm btn-dark" id="valVolTodas">Validar todas as horas</button>' : '') +
+        '</div></div><div class="card-body tight">';
+      if (!vols.length) h += UI.vazio('🤝', 'Nenhum voluntário registrado', 'Use “Inscrever voluntário” para adicionar.');
+      else {
+        h += '<div class="table-wrap"><table><thead><tr><th>Voluntário</th><th>Função / atividade</th>' +
+          '<th class="num">Horas</th><th>Situação</th><th></th></tr></thead><tbody>';
+        vols.forEach(v => {
+          const u = DB.usuario(v.usuarioId);
+          const atv = v.atividadeId ? DB.atividade(v.atividadeId) : null;
+          h += '<tr><td style="font-weight:600">' + E(u ? u.nome : '—') +
+            '<div class="sub">' + E(u ? (u.ra ? 'RA ' + u.ra : u.email) : '') + '</div></td>' +
+            '<td>' + E(v.funcao) + (atv ? '<div class="sub">' + E(atv.titulo) + '</div>' : '') + '</td>' +
+            '<td class="num">' + (Number(v.horas || 0) ? v.horas + 'h' : '<span class="badge warn">a informar</span>') + '</td>' +
+            '<td>' + badgeVoluntario(v) + '</td>' +
+            '<td class="nowrap" style="text-align:right">' +
+              (Number(v.horas || 0) && v.validada === false
+                ? '<button class="btn btn-sm btn-primary" data-valvol="' + v.id + '">Validar horas</button> ' : '') +
+              '<button class="btn btn-sm" data-edvol="' + v.id + '">Editar</button>' +
             '</td></tr>';
         });
         h += '</tbody></table></div>';
@@ -135,6 +169,19 @@ Views.admin_inscricoes = function (params) {
           if (r.ok) App.render();
         } finally { b.disabled = false; }
       });
+      UI.$$('[data-valvol]', root).forEach(b => b.onclick = () => {
+        const v = DB.state().voluntarios.find(x => x.id === b.dataset.valvol);
+        if (DB.validarHorasVoluntario(b.dataset.valvol, App.usuario.id))
+          UI.toast('Horas de voluntariado validadas.', 'ok',
+            (v ? DB.usuario(v.usuarioId).nome : 'O aluno') + ' foi avisado.');
+        App.render();
+      });
+      if (UI.$('#valVolTodas', root)) UI.$('#valVolTodas', root).onclick = () => {
+        const n = DB.validarTodasHorasVoluntario(a.eventoId, App.usuario.id);
+        UI.toast(n + ' voluntário(s) com horas validadas.', 'ok'); App.render();
+      };
+      UI.$$('[data-edvol]', root).forEach(b => b.onclick = () =>
+        formVoluntario(DB.state().voluntarios.find(v => v.id === b.dataset.edvol)));
       if (UI.$('#validarTodas', root)) UI.$('#validarTodas', root).onclick = async () => {
         const pendentes = DB.presencasDaAtividade(a.id).filter(p => !p.validada);
         if (pendentes.some(p => p.bancoId)) {

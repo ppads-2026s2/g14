@@ -192,6 +192,7 @@ function formLocal(l) {
         const gravar = async () => {
           idSalvo = DB.salvarLocal(dd).id;
           if (!(await UI.persistirSupabase())) return;
+          App._agendaSincronizando = false;
           UI.fecharModal(); UI.toast('Local salvo.', 'ok', dd.nome); App.render();
         };
         if (avisos.length) {
@@ -250,6 +251,7 @@ function formBloqueio(l, editando) {
           if (!(await UI.persistirSupabase())) return;
           UI.fecharModal();
           UI.toast(alvo ? 'Indisponibilidade alterada.' : 'Indisponibilidade registrada.', 'ok');
+          App._agendaSincronizando = false;
           App.render();
         };
         const conflitos = DB.agendamentosNoPeriodo(l.id, i, f);

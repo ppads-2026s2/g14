@@ -107,6 +107,7 @@ function menuAtividade(a) {
       ov.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
         DB.mudarStatusAtividade(a.id, b.dataset.st);
         if (!(await UI.persistirSupabase())) return;
+        App._agendaSincronizando = false;
         UI.fecharModal(); UI.toast('Atividade marcada como ' + b.dataset.st + '.', 'ok'); App.render();
       });
       ov.querySelector('[data-comunicar]').onclick = () => formComunicado(a);
@@ -147,6 +148,7 @@ function formCancelamento(a) {
         if (!(await UI.persistirSupabase())) return;
         UI.fecharModal();
         UI.toast('Atividade cancelada.', 'warn', r + ' pessoa(s) avisada(s).');
+        App._agendaSincronizando = false;
         App.render();
       };
     }
@@ -174,6 +176,7 @@ function formCancelamentoEvento(ev) {
       if (!(await UI.persistirSupabase())) return;
       UI.fecharModal();
       UI.toast('Evento cancelado.', 'warn', r.atividades + ' atividade(s) e ' + r.notificados + ' aviso(s) enviados.');
+      App._agendaSincronizando = false;
       App.render();
     }
   });

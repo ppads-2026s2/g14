@@ -1,5 +1,13 @@
 /* Carrega dados remotos e valida a identidade antes de abrir a interface. */
 document.addEventListener('DOMContentLoaded', async () => {
+  // Abre o seletor nativo de data/hora no Chrome ao clicar no campo
+  document.addEventListener('click', e => {
+    const el = e.target && e.target.closest && e.target.closest('input[type="date"], input[type="datetime-local"], input[type="time"]');
+    if (el && typeof el.showPicker === 'function') {
+      try { el.showPicker(); } catch (_) {}
+    }
+  });
+
   const raiz = document.getElementById('root');
 
   try {

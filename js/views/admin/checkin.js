@@ -17,7 +17,7 @@ Views.admin_checkin = function () {
       const pres = DB.presencasDaAtividade(atvId).sort((x, y) => x.horario < y.horario ? 1 : -1);
       const conf = DB.inscricoesDaAtividade(atvId).filter(i => i.status === 'confirmada' || i.status === 'concluida');
 
-      let h = '<div class="grid g-1-2">';
+      let h = '<div class="grid g-checkin">';
 
       /* painel de leitura */
       h += '<div class="stack">';
@@ -37,7 +37,7 @@ Views.admin_checkin = function () {
         '</div></div>';
 
       h += '<div class="card"><div class="card-head"><h2>Leitura do identificador</h2></div><div class="card-body">' +
-        '<div class="tabs" style="margin-bottom:14px">' +
+        '<div class="tabs wrap" style="margin-bottom:14px">' +
           [['nfc', '📡 Crachá NFC/MIFARE'], ['qr', '🎫 QR Code'], ['manual', '⌨️ RA manual']]
             .map(t => '<button data-met="' + t[0] + '" class="' + (metodo === t[0] ? 'active' : '') + '">' + t[1] + '</button>').join('') +
         '</div>';

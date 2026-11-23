@@ -32,6 +32,10 @@ t('nenhum arquivo de js/ ficou sem ser carregado', emDisco.every(f => noHtml.inc
   emDisco.filter(f => !noHtml.includes(f)).join(', '));
 t('nenhum script do index.html aponta para arquivo inexistente', noHtml.every(f => fs.existsSync(path.join(raiz, f))));
 
+sec('Ligação de eventos');
+t('mount recebe a raiz inteira (ações do cabeçalho ficam fora de #conteudo)',
+  /v\.mount\(raiz\)/.test(ler('js/app/render.js')));
+
 sec('Camadas');
 const regras = emDisco.filter(f => /^js\/(core|data|dominio)\//.test(f));
 [['App', /\bApp\b/], ['UI', /\bUI\b/], ['Views', /\bViews\b/], ['document', /\bdocument\b/], ['window', /\bwindow\b/]]

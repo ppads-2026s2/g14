@@ -249,11 +249,11 @@
 
     /* ---------- voluntários (F11 / RN13) ---------- */
     const voluntarios = [
-      { id: 'V1', eventoId: 'E1', atividadeId: null, usuarioId: 'U5',  funcao: 'Recepção e credenciamento', horas: 8,  tipo: 'ac',  registradoEm: '2026-04-18T10:00', observacao: 'Atuou nos 3 dias de credenciamento.' },
-      { id: 'V2', eventoId: 'E1', atividadeId: 'A2', usuarioId: 'U9',  funcao: 'Monitoria de laboratório',  horas: 4,  tipo: 'ac',  registradoEm: '2026-04-18T10:00', observacao: '' },
-      { id: 'V3', eventoId: 'E1', atividadeId: null, usuarioId: 'U14', funcao: 'Apoio de transmissão',      horas: 6,  tipo: 'ac',  registradoEm: '2026-04-18T10:00', observacao: '' },
-      { id: 'V4', eventoId: 'E4', atividadeId: 'A7', usuarioId: 'U10', funcao: 'Organização do hackathon',  horas: 12, tipo: 'ac',  registradoEm: '2026-08-20T09:00', observacao: 'Escala prevista de 12h.' },
-      { id: 'V5', eventoId: 'E5', atividadeId: 'A8', usuarioId: 'U11', funcao: 'Secretaria da sessão',      horas: 4,  tipo: 'apo', registradoEm: '2026-08-20T09:00', observacao: 'Registro como APO (stricto sensu).' }
+      { id: 'V1', eventoId: 'E1', atividadeId: null, usuarioId: 'U5',  funcao: 'Recepção e credenciamento', horas: 8,  tipo: 'ac',  registradoEm: '2026-04-18T10:00', validada: true,  validadaPor: 'U2', validadaEm: '2026-04-20T10:00', observacao: 'Atuou nos 3 dias de credenciamento.' },
+      { id: 'V2', eventoId: 'E1', atividadeId: 'A2', usuarioId: 'U9',  funcao: 'Monitoria de laboratório',  horas: 4,  tipo: 'ac',  registradoEm: '2026-04-18T10:00', validada: true,  validadaPor: 'U2', validadaEm: '2026-04-20T10:00', observacao: '' },
+      { id: 'V3', eventoId: 'E1', atividadeId: null, usuarioId: 'U14', funcao: 'Apoio de transmissão',      horas: 6,  tipo: 'ac',  registradoEm: '2026-04-18T10:00', validada: true,  validadaPor: 'U2', validadaEm: '2026-04-20T10:00', observacao: '' },
+      { id: 'V4', eventoId: 'E4', atividadeId: 'A7', usuarioId: 'U10', funcao: 'Organização do hackathon',  horas: 12, tipo: 'ac',  registradoEm: '2026-08-20T09:00', validada: false, observacao: 'Escala prevista de 12h — aguardando validação do professor.' },
+      { id: 'V5', eventoId: 'E5', atividadeId: 'A8', usuarioId: 'U11', funcao: 'Secretaria da sessão',      horas: 4,  tipo: 'apo', registradoEm: '2026-08-20T09:00', validada: true,  validadaPor: 'U3', validadaEm: '2026-09-10T18:00', observacao: 'Registro como APO (stricto sensu).' }
     ];
 
     /* ---------- evidências (F12 / RN14) ---------- */
