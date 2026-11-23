@@ -59,21 +59,13 @@
   const porBancoId = id => state().inscricoes.find(i => i.bancoId === id) || null;
   const porId = id => state().inscricoes.find(i => i.id === id) || null;
 
-  /* Quem está operando: o usuário da sessão. O banco confere o perfil dele de novo
-     (p_ator) — a checagem local abaixo só antecipa a mensagem. */
-  const atorAtual = () => state().sessaoId || null;
-  const atorBanco = () => atorAtual() ? DB.idBanco('usuario', atorAtual()) : null;
-
   async function inscreverRemoto(atvId, uId) {
     const atv = atividade(atvId);
     if (!atv) return { ok: false, msg: 'Atividade não encontrada.' };
-    const proibido = DB.autorizarInscricao('inscrever', atorAtual(), uId);
-    if (proibido) return proibido;
     const r = await chamar('inscrever', {
       p_atividade: DB.idBanco('atividade', atvId),
       p_usuario: DB.idBanco('usuario', uId),
-      p_agora: DB.agora().toISOString(),     // o protótipo permite simular a data
-      p_ator: atorBanco()
+      p_agora: DB.agora().toISOString()      // o protótipo permite simular a data
     });
     await recarregarAtividade(atvId).catch(() => {});
     if (!r.ok) return r;
@@ -99,15 +91,12 @@
     const ins = porId(insId);
     if (!ins) return { ok: false, msg: 'Inscrição não encontrada.' };
     const atv = atividade(ins.atividadeId);
-    const proibido = DB.autorizarInscricao('cancelar', atorAtual(), ins.usuarioId);
-    if (proibido) return proibido;
     // presença ainda é local (não há tabela no banco): a checagem fica aqui
     if (DB.temPresenca(ins.atividadeId, ins.usuarioId))
       return { ok: false, msg: 'Não é possível cancelar: já existe presença registrada.' };
 
     const r = await chamar('cancelar_inscricao', {
-      p_inscricao: ins.bancoId, p_origem: porQuem === 'participante' ? 'participante' : 'admin',
-      p_ator: atorBanco()
+      p_inscricao: ins.bancoId, p_origem: porQuem === 'participante' ? 'participante' : 'admin'
     });
     await recarregarAtividade(ins.atividadeId).catch(() => {});
     if (!r.ok) return r;
@@ -125,9 +114,7 @@
   async function promoverRemoto(insId) {
     const ins = porId(insId);
     if (!ins) return { ok: false, msg: 'Inscrição não encontrada.' };
-    const proibido = DB.autorizarInscricao('promover', atorAtual(), ins.usuarioId);
-    if (proibido) return proibido;
-    const r = await chamar('promover_inscricao', { p_inscricao: ins.bancoId, p_ator: atorBanco() });
+    const r = await chamar('promover_inscricao', { p_inscricao: ins.bancoId });
     await recarregarAtividade(ins.atividadeId).catch(() => {});
     if (!r.ok) return r;
     const promovido = porBancoId(ins.bancoId);
@@ -147,8 +134,7 @@
   async function reconfirmarRemoto(insId) {
     const ins = porId(insId);
     if (!ins) return false;
-    if (DB.autorizarInscricao('reconfirmar', atorAtual(), ins.usuarioId)) return false;
-    const r = await chamar('reconfirmar_inscricao', { p_inscricao: ins.bancoId, p_ator: atorBanco() });
+    const r = await chamar('reconfirmar_inscricao', { p_inscricao: ins.bancoId });
     await recarregarAtividade(ins.atividadeId).catch(() => {});
     if (r.ok) log('Participação reconfirmada em "' + atividade(ins.atividadeId).titulo + '"', ins.usuarioId);
     return !!r.ok;
@@ -159,28 +145,40 @@
      (código síncrono). Aqui esse marcador é levado ao banco junto com a gravação
      das demais entidades.
      ------------------------------------------------------------------ */
-  const pendentesLocais = () => new Set(state().inscricoes
-    .filter(i => i.bancoId && i.reconfirmacaoPendente).map(i => i.bancoId));
+    const pendentesLocais = () => {
+    const inscricoes = state()?.inscricoes;
+
+    if (!Array.isArray(inscricoes)) {
+      console.warn(
+        'Lista local de inscrições indisponível para reconfirmação.'
+      );
+      return new Set();
+    }
+
+    return new Set(
+      inscricoes
+        .filter(i => i && i.bancoId && i.reconfirmacaoPendente)
+        .map(i => i.bancoId)
+    );
+  };
   let baseReconfirmacao = new Set();
 
   async function persistirReconfirmacoes() {
     const novos = [...pendentesLocais()].filter(id => !baseReconfirmacao.has(id));
-    if (!novos.length) return;
-    const { error } = await supabaseClient.rpc('marcar_reconfirmacao', { p_inscricoes: novos, p_ator: atorBanco() });
-    if (error) throw new Error('Falha ao registrar reconfirmações: ' + error.message);
-    novos.forEach(id => baseReconfirmacao.add(id));
+    for (const id of novos) {
+      const { data, error } = await supabaseClient.rpc('marcar_reconfirmacao', { p_inscricoes: [id] });
+      if (error) throw new Error('Falha ao registrar reconfirmação: ' + error.message);
+      if (data !== 1) throw new Error('O Supabase não confirmou a reconfirmação da inscrição.');
+      baseReconfirmacao.add(id);
+    }
   }
 
-  const gravarOriginal = DB.agendarGravacaoSupabase;
-  DB.agendarGravacaoSupabase = async function () {
-    await gravarOriginal();
-    await persistirReconfirmacoes();
-  };
+  DB.persistirReconfirmacoes = persistirReconfirmacoes;
 
   const sincronizarOriginal = DB.sincronizarSupabase;
-  DB.sincronizarSupabase = async function () {
-    const r = await sincronizarOriginal();
-    baseReconfirmacao = pendentesLocais();
+  DB.sincronizarSupabase = async function (opcoes) {
+    const r = await sincronizarOriginal(opcoes);
+    if (!r.pendenciasPreservadas) baseReconfirmacao = pendentesLocais();
     return r;
   };
 

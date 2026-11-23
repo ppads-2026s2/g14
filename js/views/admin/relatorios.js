@@ -12,7 +12,8 @@ Views.admin_relatorios = function () {
       const s = DB.state();
       const aba = App.aba || 'eventos';
       let h = '<div class="tabs">' +
-        [['eventos', 'Histórico de eventos'], ['participantes', 'Participantes'], ['auditoria', 'Registro de operações']]
+        [['eventos', 'Histórico de eventos']].concat(RelatoriosEventos.ABAS)
+          .concat([['participantes', 'Participantes'], ['auditoria', 'Registro de operações']])
           .map(t => '<button data-aba="' + t[0] + '" class="' + (aba === t[0] ? 'active' : '') + '">' + t[1] + '</button>').join('') + '</div>';
 
       if (aba === 'eventos') {
@@ -74,6 +75,17 @@ Views.admin_relatorios = function () {
             '<td class="num">' + DB.totalHorasAC(u.id) + 'h</td></tr>';
         });
         h += '</tbody></table></div>' + (us.length > 60 ? '<div class="txt-sub" style="padding:10px 14px">Exibindo 60 de ' + us.length + ' participantes.</div>' : '') + '</div></div>';
+
+        const avulsas = (s.presencas || []).filter(p => p.avulso &&
+          (!q || [p.avulso.nome, p.avulso.ra].some(valor => String(valor || '').toLowerCase().includes(q))));
+        if (avulsas.length) {
+          h += '<div class="card"><div class="card-head"><h2>Presenças sem inscrição</h2></div>' +
+            '<div class="card-body table-wrap"><table><thead><tr><th>Participante</th><th>Atividade</th>' +
+            '<th>Presença</th></tr></thead><tbody>' + avulsas.map(p =>
+              '<tr><td>' + E(p.avulso.nome) + '</td><td>' +
+              E(DB.atividade(p.atividadeId)?.titulo || 'Atividade indisponível') + '</td><td>' +
+              (p.validada ? 'Validada' : 'A validar') + '</td></tr>').join('') + '</tbody></table></div></div>';
+        }
       }
 
       if (aba === 'auditoria') {
@@ -84,9 +96,12 @@ Views.admin_relatorios = function () {
             '<div class="sub">' + DB.fmtData(l.quando) + (l.usuarioId ? ' · ' + E(DB.usuario(l.usuarioId)?.nome || l.usuarioId) : '') + '</div></div></li>').join('') +
           '</ul></div></div>';
       }
+      /* US27 — inscrições, presenças, participação e conferência, por evento */
+      if (RelatoriosEventos.ABAS.some(t => t[0] === aba)) h += RelatoriosEventos.html(aba);
       return h;
     },
     mount: function (root) {
+      RelatoriosEventos.montar(root);
       UI.$$('[data-aba]', root).forEach(b => b.onclick = () => { App.aba = b.dataset.aba; App.render(); });
       const bs = UI.$('#rBusca', root);
       if (bs) bs.oninput = debounce(() => { App.relBusca = bs.value; App.render(true); }, 260);

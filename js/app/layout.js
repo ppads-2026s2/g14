@@ -78,15 +78,32 @@ function ligarNavegacao(raiz) {
     e.preventDefault();
     UI.confirmar('Restaurar dados de demonstração',
       'As alterações feitas neste navegador serão descartadas e a base de exemplo volta ao estado inicial.',
-      () => {
-        const id = App.usuario.id; DB.reset();
-        App.usuario = DB.usuario(id) || null;
-        DB.state().sessaoId = App.usuario ? id : null; DB.save();
-        App.alertaDispensado = {};
-        UI.toast('Dados restaurados.', 'ok'); App.render();
-        // inscrições vivem no Supabase: a base de exemplo local não as substitui
-        DB.recarregarInscricoes().then(() => App.render())
-          .catch(e => UI.toast('Não foi possível reler as inscrições.', 'danger', e && e.message));
+      async () => {
+        try {
+          // A restauração dos dados locais não pode forjar outro login.
+          await DB.aguardarPersistencia().catch(() => {});
+          const { entidades } = await DB.sincronizarSupabase({ descartarPendencias: true });
+          DB.reset(entidades);
+          UI.limparAvisoPersistencia();
+          App.usuario = null;
+          DB.state().sessaoId = null;
+          DB.saveLocal();
+          await App.restaurarSessao();
+          App.alertaDispensado = {};
+          App.render();
+          UI.toast('Dados restaurados.', 'ok');
+
+          // Inscrições vivem no Supabase: a base local não as substitui.
+          await DB.recarregarInscricoes();
+          App.render();
+        } catch (erro) {
+          App.usuario = null;
+          DB.state().sessaoId = null;
+          DB.saveLocal();
+          App.render();
+          UI.toast('Não foi possível restaurar e validar a sessão.', 'danger',
+            erro && erro.message);
+        }
       }, 'Restaurar', true);
   };
 }

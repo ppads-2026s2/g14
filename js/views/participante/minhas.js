@@ -12,7 +12,8 @@ Views.minhas = function (params) {
       const u = App.usuario;
       if (!u) return UI.vazio('🔒', 'Identifique-se para acessar sua área');
       const ins = DB.inscricoesDoUsuario(u.id);
-      const aba = App.aba || 'inscricoes';
+      /* #/minhas/ac abre direto a aba de atividades complementares. */
+      const aba = (params && params.id) || App.aba || 'inscricoes';
 
       let h = '';
 
@@ -70,6 +71,7 @@ Views.minhas = function (params) {
           h += '</tbody></table></div>';
         }
         h += '</div></div>';
+        h += blocoMinhasParticipacoesEad(u);
       }
 
       if (aba === 'cracha') {
@@ -139,9 +141,10 @@ Views.minhas = function (params) {
               '<td>' + ({ voluntariado: '<span class="badge brand">Voluntariado</span>',
                           manual: '<span class="badge">Lançamento manual</span>' }[l.origem] ||
                         '<span class="badge info">Participação</span>') +
-                (l.pendente ? ' <span class="badge warn">pendente</span>' : '') + '</td>' +
+                (l.pendente ? ' <span class="badge warn">' +
+                  (l.origem === 'voluntariado' ? 'horas a validar' : 'pendente') + '</span>' : '') + '</td>' +
               '<td><span class="tag">' + (l.tipo === 'apo' ? 'APO' : 'AC') + '</span></td>' +
-              '<td class="num">' + l.horas + 'h</td>' +
+              '<td class="num">' + (Number(l.horas || 0) ? l.horas + 'h' : '<span class="muted">a informar</span>') + '</td>' +
               '<td class="mono sub">' + (l.comprovante ? E(l.comprovante) : '—') + '</td></tr>';
           });
           h += '</tbody></table></div>';
@@ -151,7 +154,11 @@ Views.minhas = function (params) {
       return h;
     },
     mount: function (root) {
-      UI.$$('[data-aba]', root).forEach(b => b.onclick = () => { App.aba = b.dataset.aba; App.render(); });
+      UI.$$('[data-aba]', root).forEach(b => b.onclick = () => {
+        App.aba = b.dataset.aba;
+        const alvo = '#/minhas/' + b.dataset.aba;
+        if (location.hash === alvo) App.render(); else App.ir(alvo);
+      });
       ligarReconfirmacao(root);
       UI.$$('[data-confirmar-presenca]', root).forEach(b =>
         b.onclick = () => abrirConfirmacaoPresenca(b.dataset.confirmarPresenca));

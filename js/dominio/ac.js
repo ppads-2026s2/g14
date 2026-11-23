@@ -36,7 +36,8 @@
       linhas.push({
         tipo: v.tipo, origem: 'voluntariado',
         evento: ev ? ev.titulo : '—', atividade: v.funcao + (atv ? ' — ' + atv.titulo : ''),
-        data: v.registradoEm, horas: v.horas, comprovante: null
+        data: v.registradoEm, horas: v.horas, comprovante: null,
+        pendente: v.validada === false, validadaEm: v.validadaEm || null
       });
     });
     return linhas.sort((a, b) => a.data < b.data ? 1 : -1);

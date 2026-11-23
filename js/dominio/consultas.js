@@ -7,7 +7,7 @@
   /* ============================================================
      Consultas
      ============================================================ */
-  const usuario = id => state().usuarios.find(u => u.id === id);
+  const usuario = id => (state().usuarios || []).find(u => u.id === id);
   const local   = id => state().locais.find(l => l.id === id);
   const evento  = id => state().eventos.find(e => e.id === id);
   const atividade = id => state().atividades.find(a => a.id === id);

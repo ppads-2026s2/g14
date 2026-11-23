@@ -17,7 +17,7 @@ Views.admin_checkin = function () {
       const pres = DB.presencasDaAtividade(atvId).sort((x, y) => x.horario < y.horario ? 1 : -1);
       const conf = DB.inscricoesDaAtividade(atvId).filter(i => i.status === 'confirmada' || i.status === 'concluida');
 
-      let h = '<div class="grid g-1-2">';
+      let h = '<div class="grid g-checkin">';
 
       /* painel de leitura */
       h += '<div class="stack">';
@@ -37,7 +37,7 @@ Views.admin_checkin = function () {
         '</div></div>';
 
       h += '<div class="card"><div class="card-head"><h2>Leitura do identificador</h2></div><div class="card-body">' +
-        '<div class="tabs" style="margin-bottom:14px">' +
+        '<div class="tabs wrap" style="margin-bottom:14px">' +
           [['nfc', '📡 Crachá NFC/MIFARE'], ['qr', '🎫 QR Code'], ['manual', '⌨️ RA manual']]
             .map(t => '<button data-met="' + t[0] + '" class="' + (metodo === t[0] ? 'active' : '') + '">' + t[1] + '</button>').join('') +
         '</div>';
@@ -63,7 +63,33 @@ Views.admin_checkin = function () {
       h += '<label class="check"><input type="checkbox" id="ckExcecao"><span>Registrar <b>fora do horário</b> (exceção)</span></label>';
       h += '<button class="btn btn-primary btn-block" id="ckValidar">Validar e registrar presença</button>';
       h += '<div id="ckResultado" style="margin-top:14px"></div>';
-      h += '</div></div></div>';
+      h += '</div></div>';
+
+      /* Cadastro de participantes sem inscrição */
+      h += '<div class="card">' +
+        '<div class="card-head"><h2>Participante sem inscrição</h2></div>' +
+        '<div class="card-body">' +
+          '<p class="txt-sub">Cadastre participantes que chegaram sem inscrição prévia.</p>' +
+          '<form id="ckFormAvulso">' +
+            '<div class="field">' +
+              '<label>Nome completo *</label>' +
+              '<input id="ckAvNome" type="text" required>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label>E-mail</label>' +
+              '<input id="ckAvEmail" type="email">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label>RA (opcional)</label>' +
+              '<input id="ckAvRa" type="text">' +
+            '</div>' +
+            '<p class="txt-sub">Informe pelo menos e-mail ou RA.</p>' +
+            '<button class="btn btn-primary btn-block" type="submit">' +
+              'Cadastrar e confirmar presença' +
+            '</button>' +
+          '</form>' +
+          '<div id="ckAvResultado"></div>' +
+        '</div></div></div>';
 
       /* fluxo de entrada */
       h += '<div class="stack">';
@@ -76,19 +102,55 @@ Views.admin_checkin = function () {
       if (!pres.length) h += UI.vazio('🚪', 'Nenhuma entrada registrada');
       else {
         h += '<ul class="tl">';
-        pres.forEach(p => {
-          const u = DB.usuario(p.usuarioId);
-          h += '<li><div class="tm">' + DB.fmtHora(p.horario) + '</div><div class="bd">' +
-            '<b>' + E(u.nome) + '</b> ' +
-            '<span class="badge ' + (p.metodo === 'nfc' ? 'info' : (p.metodo === 'qr' ? 'ok' : '')) + '">' +
-              (p.metodo === 'nfc' ? 'CARTEIRINHA' : p.metodo.toUpperCase()) + '</span> ' +
-            (p.validada ? '<span class="badge ok">validada</span>' : '<span class="badge warn">a validar</span>') +
-            (p.foraDaJanela ? ' <span class="badge danger">fora do horário</span>' : '') +
-            '<div class="sub">' + E(u.ra ? 'RA ' + u.ra : u.email) + ' · ' + E(u.unidade) +
-            ' · registrada ' + (p.origem === 'aluno' ? 'pelo aluno' : 'pelo professor') + '</div></div>' +
-            (p.validada ? '' : '<button class="btn btn-sm btn-primary" data-valpres="' + p.id + '">Validar</button>') +
-            '</li>';
-        });
+
+      pres.forEach(p => {
+        const u = p.avulso || DB.usuario(p.usuarioId);
+
+        if (!u) return;
+
+        h += '<li><div class="tm">' + DB.fmtHora(p.horario) +
+          '</div><div class="bd">' +
+
+          '<b>' + E(u.nome) + '</b> ' +
+
+          (p.avulso
+            ? '<span class="badge info">SEM INSCRIÇÃO</span> '
+            : '') +
+
+          '<span class="badge ' +
+            (p.metodo === 'nfc' ? 'info' :
+            p.metodo === 'qr' ? 'ok' : '') + '">' +
+            (p.metodo === 'nfc'
+              ? 'CARTEIRINHA'
+              : p.metodo.toUpperCase()) +
+          '</span> ' +
+
+          (p.validada
+            ? '<span class="badge ok">validada</span>'
+            : '<span class="badge warn">a validar</span>') +
+
+          (p.foraDaJanela
+            ? ' <span class="badge danger">fora do horário</span>'
+            : '') +
+
+          '<div class="sub">' +
+            E(u.ra ? 'RA ' + u.ra : (u.email || 'Sem identificação')) +
+
+            (p.avulso
+              ? ' · cadastro presencial'
+              : ' · ' + E(u.unidade || '') +
+                ' · registrada ' +
+                (p.origem === 'aluno' ? 'pelo aluno' : 'pelo professor')) +
+
+          '</div></div>' +
+
+          (p.validada
+            ? ''
+            : '<button class="btn btn-sm btn-primary" data-valpres="' +
+              p.id + '">Validar</button>') +
+
+          '</li>';
+      });
         h += '</ul>';
       }
       h += '</div></div>';
@@ -117,39 +179,127 @@ Views.admin_checkin = function () {
       const campo = UI.$('#ckId', root);
       const atvId = sel ? sel.value : null;
       const metodo = App.checkinMetodo || 'qr';
-      const executar = (valor) => {
+      let enviando = false;
+      const executar = async (valor) => {
+        if (enviando || !App.usuario || !App.pode('presencas')) return;
+        enviando = true;
         const exc = UI.$('#ckExcecao', root);
-        const r = DB.checkin(atvId, valor, metodo, App.usuario ? App.usuario.id : null,
-          { ignorarJanela: exc && exc.checked, origem: 'operador' });
-        const box = UI.$('#ckResultado');
-        if (r.ok) {
-          box.innerHTML = '<div class="alert ok"><span class="ic">✓</span><div><b>Aceito — ' + E(r.usuario.nome) + '</b>' +
-            '<div>Presença registrada às ' + DB.fmtHora(r.presenca.horario) + ' via ' + metodo.toUpperCase() + '.</div></div></div>';
-          UI.toast('Check-in aceito: ' + r.usuario.nome, 'ok');
-        } else {
-          box.innerHTML = '<div class="alert danger"><span class="ic">✕</span><div>' +
-            '<b>Recusado</b>' +
-            '<div>' + E(r.msg) + '</div>' + (r.usuario ? '<div class="sub">' + E(r.usuario.nome) + '</div>' : '') + '</div></div>';
-          UI.toast('Check-in recusado', 'danger', r.msg);
+        try {
+          const r = await DB.checkinRemoto(atvId, valor, metodo, App.usuario.id,
+            { ignorarJanela: App.usuario.perfil === 'professor' && !!exc?.checked });
+          const box = UI.$('#ckResultado', root);
+          if (!box) return;
+          if (r.ok && r.presenca) {
+            const nome = r.usuario?.nome || 'Participante';
+            box.innerHTML = UI.alerta('ok', 'Aceito — ' + E(nome) + ' às ' + DB.fmtHora(r.presenca.horario));
+            UI.toast('Check-in aceito: ' + nome, 'ok');
+            setTimeout(() => App.render(), 900);
+          } else {
+            const msg = r.ok ? 'O banco aceitou o check-in, mas o registro ainda não está visível. Recarregue a lista.' : r.msg;
+            box.innerHTML = UI.alerta(r.ok ? 'warn' : 'danger', E(msg));
+            UI.toast(r.ok ? 'Confira a lista de presença' : 'Check-in recusado', r.ok ? 'warn' : 'danger', msg);
+          }
+        } finally {
+          enviando = false;
         }
-        setTimeout(() => App.render(), 900);
       };
+
+      /* Cadastro de participantes sem inscrição */
+      const formAvulso = UI.$('#ckFormAvulso', root);
+
+      if (formAvulso) {
+        formAvulso.onsubmit = async function (evento) {
+          evento.preventDefault();
+
+          const dados = {
+            nome: UI.$('#ckAvNome', root).value,
+            email: UI.$('#ckAvEmail', root).value,
+            ra: UI.$('#ckAvRa', root).value
+          };
+
+          const excecao = UI.$('#ckExcecao', root);
+
+          const botao = formAvulso.querySelector('button[type="submit"]');
+          botao.disabled = true;
+          let resultado;
+          try {
+            resultado = App.pode('presencas') && App.usuario
+              ? await DB.registrarParticipanteAvulsoRemoto(atvId, dados, App.usuario.id,
+                  { ignorarJanela: !!excecao?.checked })
+              : { ok: false, msg: 'Sem permissão para registrar presença.' };
+          } catch (erro) {
+            resultado = { ok: false, msg: erro.message };
+          } finally {
+            botao.disabled = false;
+          }
+
+          const box = UI.$('#ckAvResultado', root);
+          const mensagem = resultado.msg || (resultado.ok
+            ? 'Presença confirmada pelo Supabase.' : 'Não foi possível confirmar a presença.');
+
+          box.innerHTML =
+            '<div class="alert ' +
+            (resultado.ok ? 'ok' : 'danger') +
+            '">' + E(mensagem) + '</div>';
+
+          UI.toast(
+            mensagem,
+            resultado.ok ? 'ok' : 'danger'
+          );
+          if (resultado.ok) {
+            setTimeout(() => {
+              App.render();
+            }, 500);
+          }
+        };
+      }
       if (UI.$('#ckValidar', root)) UI.$('#ckValidar', root).onclick = () => executar(campo.value);
       if (campo) campo.onkeydown = e => { if (e.key === 'Enter') executar(campo.value); };
       UI.$$('[data-sim]', root).forEach(b => b.onclick = () => { campo.value = b.dataset.sim; executar(b.dataset.sim); });
-      UI.$$('[data-valpres]', root).forEach(b => b.onclick = () => {
-        DB.validarPresenca(b.dataset.valpres, App.usuario.id);
-        UI.toast('Presença validada.', 'ok'); App.render();
+      UI.$$('[data-valpres]', root).forEach(b => b.onclick = async () => {
+        const presenca = DB.presencasDaAtividade(atvId).find(p => p.id === b.dataset.valpres);
+        if (!presenca) return;
+        if (presenca.bancoId) {
+          const r = await DB.validarPresencaRemota(presenca.bancoId);
+          UI.toast(r.msg || (r.ok ? 'Presença validada.' : 'Validação recusada.'), r.ok ? 'ok' : 'danger');
+          if (r.ok) App.render();
+          return;
+        }
+        if (DB.validarPresenca(presenca.id, App.usuario.id)) {
+          UI.toast('Presença validada.', 'ok'); App.render();
+        }
       });
-      if (UI.$('#ckValidarTodas', root)) UI.$('#ckValidarTodas', root).onclick = () => {
-        const n = DB.validarTodasPresencas(atvId, App.usuario.id);
-        UI.toast(n + ' presença(s) validada(s).', 'ok'); App.render();
+      if (UI.$('#ckValidarTodas', root)) UI.$('#ckValidarTodas', root).onclick = async () => {
+        const pendentes = DB.presencasDaAtividade(atvId).filter(p => !p.validada);
+        if (pendentes.some(p => p.bancoId)) {
+          const r = await DB.validarTodasPresencasRemotas(atvId);
+          if (!r.ok) return UI.toast(r.msg || 'Validação recusada.', 'danger');
+          UI.toast(r.msg || 'Validação confirmada no Supabase.', 'ok');
+        }
+        const locais = pendentes.filter(p => !p.bancoId);
+        locais.forEach(p => DB.validarPresenca(p.id, App.usuario.id));
+        if (locais.length) UI.toast(locais.length + ' presença(s) local(is) validada(s).', 'ok');
+        App.render();
       };
       if (UI.$('#ckCsv', root)) UI.$('#ckCsv', root).onclick = () => {
-        const linhas = [['Nome', 'RA', 'Horário do check-in', 'Método', 'Registrada por', 'Validada']];
+        const linhas = [['Nome', 'RA', 'E-mail', 'Horário do check-in', 'Método', 'Registrada por', 'Validada']];
+
         DB.presencasDaAtividade(atvId).forEach(p => {
-          const u = DB.usuario(p.usuarioId);
-          linhas.push([u.nome, u.ra || '', p.horario, p.metodo, p.origem === 'aluno' ? 'aluno' : 'professor', p.validada ? 'sim' : 'não']);
+          const u = p.avulso || DB.usuario(p.usuarioId);
+
+          if (!u) return;
+
+          linhas.push([
+            u.nome,
+            u.ra || '',
+            u.email || '',
+            p.horario,
+            p.metodo,
+            p.avulso
+              ? 'cadastro presencial'
+              : (p.origem === 'aluno' ? 'aluno' : 'professor'),
+            p.validada ? 'sim' : 'não'
+          ]);
         });
         baixarCsv('presencas-' + atvId + '.csv', linhas);
       };

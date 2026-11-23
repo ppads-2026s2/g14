@@ -1,7 +1,7 @@
 /* Roda todos os testes de uma vez, sem precisar instalar o jsc.
    node testes/executar.js      (ou: npm test) */
 const { spawnSync } = require('child_process');
-const suites = ['arquitetura', 'supabase', 'regras', 'telas', 'permissoes', 'auditoria', 'inscricoes-remoto'];
+const suites = ['arquitetura', 'supabase', 'regras', 'telas', 'permissoes', 'auditoria', 'inscricoes-remoto', 'presencas-remoto', 'sessao', 'ead', 'relatorios'];
 let falhou = false;
 for (const s of suites) {
   const args = s === 'arquitetura' ? ['testes/arquitetura.js'] : ['testes/_ambiente-node.js', 'testes/' + s + '.js'];

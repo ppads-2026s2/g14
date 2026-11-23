@@ -65,13 +65,11 @@ function blocoJanelaCheckin(a, ins) {
 }
 
 /**
- * Alerta de confirmação de presença.
- * Simula o leitor da sala: o aluno aproxima a carteirinha (chip MIFARE/NFC)
- * e o sistema valida se ele está inscrito e dentro do horário da atividade.
+ * Confirma a presença pelo código de inscrição ou pelo serial da carteirinha.
  */
 function abrirConfirmacaoPresenca(insId) {
   const ins = DB.state().inscricoes.find(x => x.id === insId);
-  if (!ins) return;
+  if (!ins || ins.usuarioId !== App.usuario?.id) return;
   const a = DB.atividade(ins.atividadeId);
   const u = DB.usuario(ins.usuarioId);
   const j = DB.janelaCheckin(a);
@@ -96,7 +94,6 @@ function abrirConfirmacaoPresenca(insId) {
         '</div></div>' +
       '</div>' +
       '<div style="margin-top:14px" id="acoesLeitor">' +
-        '<button class="btn btn-primary btn-block" id="aproximar">Aproximar carteirinha (simular leitura)</button>' +
         (temNfcReal ? '<button class="btn btn-block" id="nfcReal" style="margin-top:8px">Usar o NFC deste aparelho</button>' : '') +
         '<button class="btn btn-block btn-ghost" id="porQr" style="margin-top:8px">Usar meu QR Code</button>' +
       '</div>' +
@@ -106,10 +103,18 @@ function abrirConfirmacaoPresenca(insId) {
       const leitor = ov.querySelector('#leitor');
       const anel = ov.querySelector('#anel');
 
-      const registrar = (identificador, metodo) => {
-        const r = DB.checkin(a.id, identificador, metodo, u.id, { origem: 'aluno' });
+      let enviando = false;
+      let aceito = false;
+      const registrar = async (identificador, metodo) => {
+        if (enviando || aceito || !ov.isConnected || App.usuario?.id !== ins.usuarioId) return;
+        enviando = true;
+        let r;
+        try { r = await DB.checkinRemoto(a.id, identificador, metodo); }
+        finally { enviando = false; }
+        aceito = r.ok === true;
+        if (!ov.isConnected || App.usuario?.id !== ins.usuarioId) return;
         const box = ov.querySelector('#resPresenca');
-        if (r.ok) {
+        if (r.ok && r.presenca) {
           leitor.classList.add('lido');
           anel.textContent = '✓';
           ov.querySelector('#leitorT').textContent = 'Leitura registrada!';
@@ -119,16 +124,12 @@ function abrirConfirmacaoPresenca(insId) {
             '<button class="btn btn-primary btn-block" data-fechar>Pronto</button>';
           UI.toast('Leitura registrada em "' + a.titulo + '"', 'ok', 'Aguardando validação da organização.');
           setTimeout(() => { UI.fecharModal(); App.render(); }, 2200);
+        } else if (r.ok) {
+          box.innerHTML = UI.alerta('warn', 'O banco aceitou a presença. Recarregue a página para confirmar a exibição.');
         } else {
           box.innerHTML = '<div style="margin-top:12px">' + UI.alerta('danger', E(r.msg)) + '</div>';
           UI.toast('Não foi possível registrar', 'danger', r.msg);
         }
-      };
-
-      ov.querySelector('#aproximar').onclick = () => {
-        anel.textContent = '📡';
-        ov.querySelector('#leitorT').textContent = 'Lendo o chip…';
-        setTimeout(() => registrar(u.cracha, 'nfc'), 800);
       };
 
       const qr = ov.querySelector('#porQr');
@@ -137,12 +138,26 @@ function abrirConfirmacaoPresenca(insId) {
       const nfc = ov.querySelector('#nfcReal');
       if (nfc) nfc.onclick = async () => {
         try {
+          nfc.disabled = true;
           const leitorNfc = new window.NDEFReader();
-          await leitorNfc.scan();
-          ov.querySelector('#leitorT').textContent = 'Aguardando o cartão…';
-          leitorNfc.onreading = (ev) => registrar(u.cracha, 'nfc', ev);
+          const leitura = new AbortController();
+          const observar = new MutationObserver(() => { if (!ov.isConnected) leitura.abort(); });
+          observar.observe(document.body, { childList: true, subtree: true });
+          leitura.signal.addEventListener('abort', () => observar.disconnect(), { once: true });
+          leitorNfc.onreading = (ev) => {
+            leitura.abort();
+            nfc.disabled = false;
+            if (!ov.isConnected) return;
+            const serial = ev.serialNumber?.trim();
+            if (serial) registrar(serial, 'nfc');
+            else UI.toast('A leitura NFC não forneceu identificador.', 'warn', 'Use seu QR Code.');
+          };
+          try { await leitorNfc.scan({ signal: leitura.signal }); }
+          catch (erro) { leitura.abort(); throw erro; }
+          if (!leitura.signal.aborted) ov.querySelector('#leitorT').textContent = 'Aguardando o cartão…';
         } catch (e) {
-          UI.toast('Não foi possível acessar o NFC deste aparelho.', 'warn', 'Use a simulação acima.');
+          nfc.disabled = false;
+          if (ov.isConnected) UI.toast('Não foi possível acessar o NFC deste aparelho.', 'warn', 'Use seu QR Code.');
         }
       };
 

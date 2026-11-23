@@ -30,8 +30,8 @@ Object.assign(App, {
     const conteudo = typeof v.html === 'function' ? v.html() : v.html;
     raiz.innerHTML = layout(conteudo, v);
 
-    const area = document.getElementById('conteudo');
-    if (v.mount) v.mount(area);
+    // Ações da tela (v.acoes) ficam no cabeçalho, fora de #conteudo: o mount precisa da raiz inteira.
+    if (v.mount) v.mount(raiz);
     ligarNavegacao(raiz);
     this.verificarPresenca();
 
@@ -42,9 +42,8 @@ Object.assign(App, {
   },
 
   iniciar() {
-    DB.load();
-    const s = DB.state();
-    if (s.sessaoId) this.usuario = DB.usuario(s.sessaoId);
+    // main.js já carregou/sincronizou os dados e validou o usuário no Auth.
+    // Não ler DB.state().sessaoId para autenticar alguém.
     window.addEventListener('hashchange', () => { this.aba = null; this.render(); });
     this.iniciarVigia();
     this.render();

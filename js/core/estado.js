@@ -2,7 +2,7 @@
 (function (DB) {
   const { iso, uid } = DB;
   const KEY = 'sge_fci_v2';
-  const REMOTO = ['usuarios', 'locais', 'eventos', 'atividades', 'inscricoes'];
+  const REMOTO = ['usuarios', 'locais', 'eventos', 'atividades', 'inscricoes', 'presencas'];
   let S = null;
   let estadoLegado = false;
   let gravacaoPendente = Promise.resolve();
@@ -15,6 +15,9 @@
       if (raw) {
         S = JSON.parse(raw);
         if (S && S.versao === 7) {
+          if (!Array.isArray(S.presencas)){
+            S.presencas = [];
+          }
           estadoLegado = REMOTO.some(k => Array.isArray(S[k]));
           return S;
         }
@@ -26,31 +29,56 @@
     return S;
   }
 
+
   function persistirLocal() {
     const snapshot = Object.assign({}, S);
-    REMOTO.forEach(k => { delete snapshot[k]; });
-    try { localStorage.setItem(KEY, JSON.stringify(snapshot)); } catch (e) { /* armazenamento opcional */ }
+
+    // Remove os dados gerenciados pelo Supabase.
+    REMOTO.forEach(k => {
+      delete snapshot[k];
+    });
+
+    // Presenças do Supabase são mantidas somente em memória.
+    snapshot.presencas = Array.isArray(S.presencas) ? S.presencas.filter(p => !p.bancoId) : [];
+
+    try {
+      localStorage.setItem(KEY, JSON.stringify(snapshot));
+    } catch (e) {
+      console.error('Erro ao salvar dados locais:', e);
+    }
   }
 
+
   function agendarSupabase() {
-    if (!DB.agendarGravacaoSupabase || gravacaoAgendada) return;
+    if (!DB.agendarGravacaoSupabase || gravacaoAgendada) return gravacaoPendente;
     gravacaoAgendada = true;
     gravacaoPendente = gravacaoPendente.catch(() => {}).then(() => Promise.resolve().then(() => {
       gravacaoAgendada = false;
       return DB.agendarGravacaoSupabase();
     }));
     gravacaoPendente.catch(e => {
-      gravacaoAgendada = false;
       console.error('Falha ao gravar alterações no Supabase:', e);
     });
+    return gravacaoPendente;
   }
 
-  function save() {
+  // Persiste apenas a sessão/preferências locais, sem iniciar gravação no banco.
+  // Usar para autenticação, logout e restauração da sessão.
+  function saveLocal() {
     if (!S) return;
     persistirLocal();
+  }
+  function save() {
+    if (!S) return;
+    saveLocal();
     agendarSupabase();
   }
-  function reset() { S = DB.seed(); estadoLegado = false; save(); return S; }
+  function reset(entidades) {
+    S = Object.assign(DB.seed(), entidades);
+    estadoLegado = false;
+    saveLocal();
+    return S;
+  }
   function state() { return S || load(); }
   function aguardarPersistencia() { return gravacaoPendente; }
   function temEstadoLegado() { return estadoLegado; }
@@ -62,7 +90,7 @@
   }
 
   Object.assign(DB, {
-    load, save, reset, state, log, aguardarPersistencia,
-    temEstadoLegado, marcarEstadoLegadoMigrado
+    load, save, saveLocal, reset, state, log, aguardarPersistencia,
+    tentarPersistencia: agendarSupabase, temEstadoLegado, marcarEstadoLegadoMigrado
   });
 })(DB);

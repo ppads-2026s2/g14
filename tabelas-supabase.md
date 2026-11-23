@@ -185,3 +185,22 @@ create unique INDEX IF not exists inscricao_codigo_checkin_uidx on public.inscri
 create index IF not exists inscricao_atividade_status_idx on public.inscricao using btree (atividade_id, status) TABLESPACE pg_default;
 
 create index IF not exists inscricao_usuario_idx on public.inscricao using btree (usuario_id) TABLESPACE pg_default;
+
+## Permissões de escrita (RLS)
+
+As seis tabelas gerenciadas pelo app precisam de políticas de **SELECT, INSERT,
+UPDATE e DELETE** para a chave publishable usada pelo front-end. Sem as políticas
+de UPDATE/DELETE, criar um registro funciona, mas editar um já existente falha com:
+
+> new row violates row-level security policy (USING expression) for table "local"
+
+O app grava com `upsert`; quando a linha já existe, o Postgres executa o caminho de
+UPDATE — que era o que faltava.
+
+Rode `supabase/migrations/20261122_politicas_escrita.sql` no **SQL Editor** do
+Supabase. O script é idempotente e também remove eventos duplicados sem `legacy_id`
+criados por versões anteriores do app.
+
+> O protótipo não usa Supabase Auth, então as políticas liberam a chave publishable.
+> Num sistema em produção, elas devem usar `auth.uid()` para restringir cada linha
+> ao usuário autenticado.

@@ -22,6 +22,15 @@ primeiro estágio em tecnologia”* (12/11, 10 vagas) já lotada. Entre como *Is
 **Entrar na fila de espera** — ela fica na posição 1. Rodar o script de novo recomeça a demonstração.
 Como a página agora precisa do banco, abra-a por um servidor local (`npx serve`), não por duplo clique.
 
+### Permissões das tabelas
+
+As seis entidades (`usuario`, `local`, `bloqueio_local`, `evento`, `atividade`,
+`evento_organizador`) precisam de políticas de **SELECT, INSERT, UPDATE e DELETE**.
+Sem as de UPDATE/DELETE, editar um registro existente falha com
+*row-level security policy*: o app grava com `upsert`, e o banco executa o caminho
+de UPDATE quando a linha já existe. Rode uma vez
+`supabase/migrations/20261122_politicas_escrita.sql` no **SQL Editor** do Supabase.
+
 ## Como executar
 
 O protótipo inteiro vive na pasta **`prototipo-ads/`** — nada dele depende de arquivos de
@@ -46,10 +55,11 @@ São **três logins**, e a divisão segue o detalhamento de user stories:
 |---|---|---|
 | **Aluna** — Participante | Isadora Castelo (RA 32210455) | US07–US15, US18, US21 |
 | **Organizadora** — Equipe de apoio | Elisângela Souza | **US03, US05, US06, US16, US20, US22, US23** |
-| **Professora** — Administrador/Gestor | Cássia Moreira | todas as do organizador **+ US02, US04, US17, US19, US26, US27** |
+| **Professora** — Administrador/Gestor | Cássia Moreira | todas as do organizador **+ US02, US04, US17, US26, US27** (US19 é da organização) |
 
 Na prática, o que a organizadora **não** vê: cadastro de locais, criação de eventos e
-atividades, emissão e conferência de certificados, painel gerencial e relatórios.
+atividades, emissão de certificados, painel gerencial e relatórios. A organização também
+pode conferir certificados em **Conferir certificados**.
 Ela pode alterar, encerrar e cancelar o que já existe, consultar disponibilidade,
 validar presenças, lançar horas de AC, registrar voluntários e anexar fotos.
 
@@ -140,6 +150,45 @@ O que comprova que o aluno esteve na palestra é a leitura da carteirinha **no l
 
 O professor também pode registrar presença manualmente e, marcando *“fora do horário”*,
 fazer o lançamento de exceção previsto no documento de escopo.
+
+## Participação EaD (TV Mackenzie no YouTube)
+
+Alunos EaD não passam pelo leitor da sala: acompanham o evento pela transmissão ao vivo da
+**TV Mackenzie no YouTube**. O registro deles vira uma presença comum (método `ead`), então
+aparece na lista de presenças, no extrato de AC, nos indicadores e na emissão de certificados.
+
+1. **Transmissão** — em **Durante o evento → Participação EaD**, a organização habilita o
+   registro EaD na atividade, informa o link do YouTube e define (ou gera) o **código de
+   participação**.
+2. **Código na tela** — o código é exibido e falado durante a transmissão. É ele que
+   evidencia que o aluno assistiu.
+3. **Registro** — na página da atividade, o aluno abre a transmissão e clica em
+   **Registrar participação EaD**, informando o **polo** e o **código**. Não precisa de
+   inscrição: assistir pela transmissão não ocupa vaga na sala.
+4. **Validação** — o registro entra como *“a validar”*. A organização confere a lista e
+   **valida** (individualmente ou em lote) ou **recusa** com um motivo, que é enviado ao aluno.
+5. **Certificado** — só sai para participação **validada**, e o texto cita que a atividade
+   foi acompanhada pela transmissão.
+
+O que o sistema recusa, e por quê:
+
+| Situação | O que acontece |
+|---|---|
+| Atividade sem registro EaD habilitado | Recusa — só vale em atividade transmitida |
+| Antes do início ou mais de 30 min depois do término | Recusa — o registro acompanha o horário da transmissão |
+| Código diferente do exibido | Recusa e conta a tentativa; depois de **3 erros** o registro passa a depender da organização |
+| Aluno que já tem presença (na sala ou EaD) | Recusa — uma presença por aluno e atividade; quem registrou EaD também não faz check-in na sala |
+| Perfil que não é aluno | Recusa — professor e organizador não registram participação própria |
+
+A organização também pode **lançar a participação pelo RA** (para quem foi confirmado por
+outro meio, como a lista do chat) — sem código, já validada e, marcando *“fora do horário”*,
+depois de encerrada a transmissão. Registro com certificado emitido não pode mais ser recusado.
+
+As regras estão em `js/dominio/ead.js`; as telas, em `js/views/participante/ead.js` (aluno)
+e `js/views/admin/ead.js` (organização). A base de demonstração já traz a transmissão
+habilitada em três atividades: *Carreira em segurança da informação* (código `CIBER26`),
+*Abertura da STI 2026* (`STI2026`) e *Painel: mercado de dados e IA generativa* (`IAGEN26`).
+O link cadastrado é o do canal — troque pelo link da transmissão de cada atividade.
 
 ## Locais e auditórios (US02)
 
@@ -243,10 +292,39 @@ em **Minhas inscrições → Certificados → Abrir PDF**.
 Como *Cássia* → **⋯ → Comunicar os inscritos**: envie “troca de sala”. O aviso aparece
 imediatamente na caixa de todos os inscritos.
 
-**8. Registros e gestão**
+**8. Participação EaD**
+Entre como *Marina Okamoto* (via “entrar como outro aluno”) e, pelo **🕐**, vá para
+`06/10/2026 19:10`. Abra “Painel: mercado de dados e IA generativa nas empresas”: o cartão
+**Transmissão ao vivo** oferece o link do YouTube e **Registrar participação EaD**. Informe
+um polo e um código errado — o sistema recusa e conta a tentativa. Informe `IAGEN26`: o
+registro entra como *“aguardando validação”*. Volte como *Elisângela* → **Participação EaD**:
+valide o registro, ou recuse com um motivo e veja o aviso chegar na caixa da aluna.
+Como *Cássia*, emita os certificados da atividade — a aluna EaD recebe o dela mesmo sem
+ter inscrição.
+
+**9. Registros e gestão**
 **AC e voluntariado** (horas consolidadas, AC e APO separados), **Evidências** (fotos
 vinculadas ao evento), **Painel gerencial** (alunos alcançados, ocupação, comparecimento)
 e **Relatórios** (histórico e registro de operações).
+
+## Relatórios de eventos (US27)
+
+A tela **Relatórios** (`#/admin/relatorios`, só Administrador/Gestor) ganhou quatro abas, todas
+filtráveis por **evento, atividade, tipo e período**:
+
+| Aba | O que mostra |
+|---|---|
+| **Inscrições** | Por atividade: vagas, confirmadas, fila, canceladas e ocupação; abaixo, a lista nominal de inscritos (filtro por situação e busca por nome ou RA) |
+| **Presenças** | Lista nominal com método (carteirinha, QR Code, EaD, avulso), horário e situação (validada ou a validar); filtros por situação e método |
+| **Participação** | Inscritos × presentes por atividade (faltas, comparecimento, EaD, presenças sem inscrição, certificados) e o consolidado por evento, com participantes únicos |
+| **Conferência** | Aponta registros que não batem: presença duplicada, presença sem inscrição ativa, usuário inexistente, mais confirmados que vagas, fila fora de sequência e certificado sem presença validada |
+
+Cada aba tem **Exportar CSV** (com proteção contra fórmulas em planilhas) e **Imprimir**. As faltas
+só são contadas depois que a atividade termina. Presença EaD e presença avulsa entram no total de
+presentes, mas só os inscritos contam no percentual de comparecimento.
+
+As regras ficam em `js/dominio/relatorios.js` (somente leitura, sem acesso à interface); as telas, em
+`js/views/admin/relatorios-eventos.js`. Os testes estão em `testes/relatorios.js`.
 
 ## Estrutura
 
@@ -284,9 +362,9 @@ js/app.js                   sessão, permissões por perfil, roteador, layout
 | US14 | Check-in via QR Code | QR na área do aluno e na estação de presenças |
 | US15 | Check-in via NFC/MIFARE | Carteirinha como via principal; QR como alternativa |
 | US16 | Validar check-in e registrar presença | A leitura do aluno entra **pendente**; a organização valida (individual ou em lote); só presença validada gera certificado |
-| US17 | Emitir certificado em PDF | Emissão em lote; exige carga horária definida |
-| US18 | Acessar certificado | Minhas inscrições → Certificados → Abrir PDF |
-| US19 | Verificar autenticidade | Conferência por código único |
+| US17 | Emitir certificado em PDF | Emissão automática ao encerrar + reprocessamento manual; participantes e palestrantes; exige carga horária |
+| US18 | Acessar certificado | Minhas inscrições → Certificados → Abrir PDF; só o titular abre o documento (organização pode conferir) |
+| US19 | Verificar autenticidade | Conferência por código único, disponível para organização e Admin/Gestor |
 | US20 | Registrar horas de AC/APO | Consolidado automático **+ lançamento manual** com alerta quando não há presença e opção "pendente" até a coordenação definir a regra |
 | US21 | Consultar horas de AC | Extrato na área do aluno; pendentes não somam no total |
 | US22 | Registrar professores/voluntários | Ver a seção **Voluntários e equipe do evento** abaixo |
@@ -311,7 +389,20 @@ como AC ou APO. Há quatro caminhos até o registro:
 Regras aplicadas: o registro é **bloqueado** quando o evento não habilita voluntariado
 (a caixa fica esmaecida e explica o motivo); **horas são opcionais** e podem ser
 completadas depois (aparece "a informar" na lista); a mesma pessoa não é registrada duas
-vezes no mesmo evento; e as horas entram automaticamente no extrato de AC do voluntário.
+vezes no mesmo evento.
+
+**Validação das horas.** Como a presença nas atividades, as horas do voluntariado
+precisam do aval do professor antes de contar no extrato:
+
+- o registro nasce **pendente** ("horas a validar"); alterar o valor das horas exige
+  nova validação;
+- **Gerenciar → Voluntários do evento** lista os voluntários daquele evento com função,
+  horas e situação, e traz **Validar horas** por pessoa e **Validar todas as horas**;
+- **AC e voluntariado → aba Voluntários** repete a validação no escopo geral;
+- ao validar, o aluno recebe a notificação **Horas de voluntariado validadas**, que
+  abre direto o extrato em `#/minhas/ac`;
+- o aluno voluntário vê o card **Você é voluntário** no evento e na atividade, abaixo da
+  inscrição, com função, horas, situação e o atalho para as atividades complementares.
 
 > **Mudança de comportamento:** conforme o documento, o botão "Inscrever aluno" da página
 > de inscrições virou "Inscrever voluntário". Com isso não há mais inscrição manual de
@@ -330,8 +421,15 @@ $JSC testes/telas.js        # renderiza todas as telas nos 3 perfis, em 4 moment
 $JSC testes/permissoes.js   # rotas, permissões e botões restritos por perfil
 ```
 
+Sem o `jsc`, o Node roda tudo de uma vez: `node testes/executar.js`. Uma suíte isolada:
+`node testes/_ambiente-node.js testes/ead.js`. Os relatórios de eventos têm suíte própria:
+`node testes/_ambiente-node.js testes/relatorios.js` (filtros, totais, coerência entre relatórios,
+conferência de dados, CSV, telas e somente-leitura).
+
 Resultado atual: **132 critérios de aceitação**, **113 regras de negócio**,
-**341 renderizações** e **48 checagens de permissão** — sem pendências.
+**365 renderizações**, **48 checagens de permissão** e **93 verificações da participação
+EaD** (`testes/ead.js`: transmissão, registro, validação, integração com certificados/AC/
+indicadores, telas e permissões) — sem pendências.
 O `testes/auditoria.js` é o mais útil para conferir cobertura: cada linha nomeia o
 critério do documento que está sendo verificado (fluxo principal, situações alternativas,
 erros e impedimentos, ausência de dados, regras de negócio e permissões).
@@ -352,8 +450,11 @@ erros e impedimentos, ausência de dados, regras de negócio e permissões).
   relógio do servidor.
 - **Os números de sala são fictícios.** Os prédios e edifícios são os reais do campus,
   mas "Sala 305", "Sala 208" e "Laboratório 12" foram inventados para o protótipo.
-- **Certificado em PDF** é gerado pela função de impressão do navegador
-  (*Salvar como PDF*), sem biblioteca de geração de PDF.
+- **Certificado em PDF** é gerado no navegador com jsPDF (botão *Baixar PDF*);
+  a opção *Imprimir* continua disponível como alternativa.
+- **Emissão automática** acontece na abertura do sistema para atividades encerradas;
+  o botão *Reprocessar/Emitir* da tela de Certificados cobre exceções.
+- **Palestrantes** citados no campo *Convidados* da atividade também recebem certificado.
 - **Sem autenticação real** — a escolha do perfil representa o login institucional.
 - **Sem notificações** por e-mail/push (fora do escopo obrigatório).
 - Fotos anexadas grandes podem estourar a cota do `localStorage`; nesse caso a evidência

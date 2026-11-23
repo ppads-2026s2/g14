@@ -2,7 +2,9 @@
    F04 — Formulários de evento e de atividade
    ============================================================ */
 function formEvento(ev) {
+  let idSalvo = ev?.id;
   const novo = !ev;
+  const podeGerirEquipe = App.ehAdmin();
   UI.modal({
     titulo: novo ? 'Novo evento' : 'Editar evento',
     sub: 'O evento principal agrupa atividades e sessões.',
@@ -16,7 +18,7 @@ function formEvento(ev) {
         [['presencial', 'Presencial'], ['hibrido', 'Híbrido'], ['remoto', 'Remoto']]
           .map(o => '<option value="' + o[0] + '"' + ((novo ? 'presencial' : ev.modalidade) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
         '</select><div class="help">As atividades vinculadas podem ter modalidade própria.</div></div>' +
-      '<div class="field"><label>Coordenação</label><select id="eOrg">' + UI.optUsuarios(novo ? 'U2' : ev.organizadorId) + '</select></div>' +
+      '<div class="field"><label>Coordenação</label><select id="eOrg"' + (podeGerirEquipe ? '' : ' disabled') + '>' + UI.optUsuarios(novo ? 'U2' : ev.organizadorId) + '</select></div>' +
       '<div class="field"><label>Situação</label><select id="eSt">' +
         ['rascunho', 'publicado', 'realizado', 'cancelado'].map(s => '<option' + (!novo && ev.status === s ? ' selected' : '') + '>' + s + '</option>').join('') +
         '</select></div></div>' +
@@ -28,7 +30,7 @@ function formEvento(ev) {
       '<div class="divider"></div>' +
       '<div class="field"><label>Adicionar organizadores</label>' +
         '<div class="chips" id="eOrgChips"></div>' +
-        '<div class="add-row">' +
+        '<div class="add-row"' + (podeGerirEquipe ? '' : ' hidden') + '>' +
           '<select id="eOrgSel">' + UI.optUsuarios(null, ['professor', 'organizador']) + '</select>' +
           '<button type="button" class="btn" id="eOrgAdd">Adicionar</button>' +
         '</div>' +
@@ -54,7 +56,7 @@ function formEvento(ev) {
           ? orgs.map(id => { const u = DB.usuario(id); if (!u) return '';
               return '<span class="chip"><span class="av">' + UI.iniciais(u.nome) + '</span><b>' + E(u.nome) + '</b>' +
                 '<span class="fn">' + E(u.cargo || '') + '</span>' +
-                '<button type="button" class="x" data-rmorg="' + id + '" title="Remover">&times;</button></span>'; }).join('')
+                (podeGerirEquipe ? '<button type="button" class="x" data-rmorg="' + id + '" title="Remover">&times;</button>' : '') + '</span>'; }).join('')
           : '<span class="txt-sub">Nenhum organizador além da coordenação.</span>';
         ov.querySelectorAll('[data-rmorg]').forEach(b => b.onclick = () => {
           orgs = orgs.filter(x => x !== b.dataset.rmorg); pintarOrgs();
@@ -116,8 +118,8 @@ function formEvento(ev) {
       if (!g('#eTit')) return UI.toast('Informe o título do evento.', 'danger');
       if (!g('#eIni') || !g('#eFim')) return UI.toast('Informe o período do evento.', 'danger');
       if (g('#eFim') < g('#eIni')) return UI.toast('O término deve ser posterior ao início.', 'danger');
-      DB.salvarEvento({
-        id: novo ? undefined : ev.id, titulo: g('#eTit'), sigla: g('#eSig') || 'EV',
+      const alvo = DB.salvarEvento({
+        id: idSalvo, titulo: g('#eTit'), sigla: g('#eSig') || 'EV',
         descricao: g('#eDesc'),
         dataInicio: !novo && g('#eIni') === UI.paraInputData(ev.dataInicio) ? ev.dataInicio : g('#eIni'),
         dataFim: !novo && g('#eFim') === UI.paraInputData(ev.dataFim) ? ev.dataFim : g('#eFim'),
@@ -125,25 +127,29 @@ function formEvento(ev) {
         voluntariadoHabilitado: ov.querySelector('#eVol').checked,
         organizadorId: g('#eOrg'), status: g('#eSt'), publico: g('#ePub'), cor: g('#eCor') || '#a8141f'
       });
-      const alvo = novo ? DB.state().eventos[DB.state().eventos.length - 1] : ev;
+      idSalvo = alvo.id;
       DB.definirOrganizadores(alvo.id, orgs);
 
       let msgVol = null;
       if (novosVol.length) {
         const r = DB.salvarVoluntariosEmLote(novosVol.map(v => Object.assign({ eventoId: alvo.id }, v)));
         msgVol = r.erro ? r.erro : r.registrados + ' voluntário(s) inscrito(s).';
+        if (!r.erro) novosVol.length = 0;
       }
       if (!(await UI.persistirSupabase())) return;
-      UI.fecharModal(); UI.toast('Evento salvo.', 'ok', msgVol); App.render();
+      UI.fecharModal(); UI.toast('Evento salvo.', 'ok', msgVol);
+      App._agendaSincronizando = false;
+      App.render();
       };
     }
   });
 }
 
 function formAtividade(a, pre) {
+  let idSalvo = a?.id;
   const novo = !a;
   const d = Object.assign({
-    eventoId: DB.state().eventos[1].id, titulo: '', descricao: '', categoria: 'palestra',
+    eventoId: (DB.state().eventos[1] || DB.state().eventos[0])?.id, titulo: '', descricao: '', categoria: 'palestra',
     modalidade: 'presencial', localId: 'L2', link: '', inicio: '', fim: '', vagas: '',
     cargaHoraria: 2, filaHabilitada: true, permiteCancelamento: true, convidados: '',
     exigePresencaParaCertificado: true, apo: false
@@ -260,9 +266,12 @@ function formAtividade(a, pre) {
         if (probs.length) return UI.toast('Corrija os conflitos antes de salvar.', 'danger', probs[0].msg);
 
         const gravar = async () => {
-          const r = DB.salvarAtividade(dd);
+          const r = DB.salvarAtividade(Object.assign(dd, { id: idSalvo }));
+          idSalvo = r.atividade.id;
           if (!(await UI.persistirSupabase())) return;
           UI.fecharModal();
+          /* marca agenda para re-sincronizar na próxima abertura */
+          App._agendaSincronizando = false;
           if (r.mudancas.length && r.notificados)
             UI.toast('Atividade remarcada — ' + r.notificados + ' pessoa(s) avisada(s).', 'warn',
               'Mudou: ' + r.mudancas.join('; ') + '. Aguardando reconfirmação.');
