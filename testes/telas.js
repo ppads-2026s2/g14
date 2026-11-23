@@ -17,7 +17,7 @@ var telas=[['catalogo',{}],['evento',{id:'E2'}],['evento',{id:'E1'}],['atividade
  ['admin_evidencias',{}],['admin_dashboard',{}],['admin_relatorios',{}]];
 var abas={ minhas:['inscricoes','cracha','certificados','ac'],
            admin_ac:['consolidado','voluntarios','lancamentos'],
-           admin_relatorios:['eventos','participantes','auditoria'] };
+           admin_relatorios:['eventos','inscricoes','presencas','participacao','conferencia','participantes','auditoria'] };
 var ok=0,err=0,avisos=[];
 
 function varrer(rotulo){

@@ -21,7 +21,8 @@ var ARQUIVOS_DOMINIO = [
   'js/dominio/voluntariado.js',
   'js/dominio/evidencias.js',
   'js/dominio/eventos.js',
-  'js/dominio/indicadores.js'
+  'js/dominio/indicadores.js',
+  'js/dominio/relatorios.js'
 ];
 var ARQUIVOS_INTERFACE = [
   'js/ui/ui.js',
@@ -47,6 +48,7 @@ var ARQUIVOS_INTERFACE = [
   'js/views/admin/ac.js',
   'js/views/admin/evidencias.js',
   'js/views/admin/dashboard.js',
+  'js/views/admin/relatorios-eventos.js',
   'js/views/admin/relatorios.js',
   'js/app/app.js',
   'js/app/permissoes.js',

@@ -298,6 +298,25 @@ ter inscrição.
 vinculadas ao evento), **Painel gerencial** (alunos alcançados, ocupação, comparecimento)
 e **Relatórios** (histórico e registro de operações).
 
+## Relatórios de eventos (US27)
+
+A tela **Relatórios** (`#/admin/relatorios`, só Administrador/Gestor) ganhou quatro abas, todas
+filtráveis por **evento, atividade, tipo e período**:
+
+| Aba | O que mostra |
+|---|---|
+| **Inscrições** | Por atividade: vagas, confirmadas, fila, canceladas e ocupação; abaixo, a lista nominal de inscritos (filtro por situação e busca por nome ou RA) |
+| **Presenças** | Lista nominal com método (carteirinha, QR Code, EaD, avulso), horário e situação (validada ou a validar); filtros por situação e método |
+| **Participação** | Inscritos × presentes por atividade (faltas, comparecimento, EaD, presenças sem inscrição, certificados) e o consolidado por evento, com participantes únicos |
+| **Conferência** | Aponta registros que não batem: presença duplicada, presença sem inscrição ativa, usuário inexistente, mais confirmados que vagas, fila fora de sequência e certificado sem presença validada |
+
+Cada aba tem **Exportar CSV** (com proteção contra fórmulas em planilhas) e **Imprimir**. As faltas
+só são contadas depois que a atividade termina. Presença EaD e presença avulsa entram no total de
+presentes, mas só os inscritos contam no percentual de comparecimento.
+
+As regras ficam em `js/dominio/relatorios.js` (somente leitura, sem acesso à interface); as telas, em
+`js/views/admin/relatorios-eventos.js`. Os testes estão em `testes/relatorios.js`.
+
 ## Estrutura
 
 ```
@@ -394,7 +413,9 @@ $JSC testes/permissoes.js   # rotas, permissões e botões restritos por perfil
 ```
 
 Sem o `jsc`, o Node roda tudo de uma vez: `node testes/executar.js`. Uma suíte isolada:
-`node testes/_ambiente-node.js testes/ead.js`.
+`node testes/_ambiente-node.js testes/ead.js`. Os relatórios de eventos têm suíte própria:
+`node testes/_ambiente-node.js testes/relatorios.js` (filtros, totais, coerência entre relatórios,
+conferência de dados, CSV, telas e somente-leitura).
 
 Resultado atual: **132 critérios de aceitação**, **113 regras de negócio**,
 **365 renderizações**, **48 checagens de permissão** e **93 verificações da participação
