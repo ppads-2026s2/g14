@@ -98,3 +98,76 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 SELECT 'RLS e autorização avulsa: cenários aprovados' AS resultado;
+
+-- Exercita as entradas públicas da terceira migration. Os corpos anteriores são dublês.
+ALTER TABLE public.presenca ALTER COLUMN id TYPE uuid
+USING ('00000000-0000-0000-0000-' || lpad(id::text, 12, '0'))::uuid;
+ALTER TABLE public.usuario ADD COLUMN cracha text, ADD COLUMN identificacao_institucional text;
+UPDATE public.usuario SET cracha = '04:AA:BB:CC', identificacao_institucional = 'RA-ALUNO'
+WHERE perfil = 'aluno' AND id = '00000000-0000-0000-0000-000000000004';
+CREATE TABLE public.inscricao(atividade_id uuid, usuario_id uuid, codigo_checkin text);
+INSERT INTO public.inscricao VALUES
+ ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000004','QR-ALUNO'),
+ ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000005','QR-OUTRO');
+CREATE FUNCTION public.registrar_presenca_inscrito(p_atividade uuid, p_identificador text,
+  p_metodo text, p_ignorar_janela boolean DEFAULT false) RETURNS jsonb
+LANGUAGE sql SECURITY DEFINER AS $$ SELECT jsonb_build_object('ok', true, 'excecao', p_ignorar_janela) $$;
+CREATE FUNCTION public.validar_presenca_remota(p_presenca uuid) RETURNS jsonb
+LANGUAGE sql SECURITY DEFINER AS $$ SELECT jsonb_build_object('ok', true) $$;
+CREATE FUNCTION public.validar_todas_presencas_remotas(p_atividade uuid) RETURNS jsonb
+LANGUAGE sql SECURITY DEFINER AS $$ SELECT jsonb_build_object('ok', true) $$;
+CREATE FUNCTION public.remover_presenca_remota(p_presenca uuid) RETURNS jsonb
+LANGUAGE sql SECURITY DEFINER AS $$ SELECT jsonb_build_object('ok', true) $$;
+
+\ir ../supabase/migrations/20261123004500_autorizar_rpcs_presenca_por_evento.sql
+
+SET ROLE authenticated;
+DO $test$
+DECLARE
+  atividade_a uuid := '00000000-0000-0000-0000-000000000011';
+  atividade_b uuid := '00000000-0000-0000-0000-000000000012';
+  presenca_a uuid := '00000000-0000-0000-0000-000000000001';
+  presenca_b uuid := '00000000-0000-0000-0000-000000000003';
+  perfil_ator text;
+  alvo uuid;
+  registro uuid;
+  esperado text;
+BEGIN
+  FOR perfil_ator, alvo, registro, esperado IN VALUES
+    ('1', atividade_a, presenca_a, 'true'), ('1', atividade_b, presenca_b, 'false'),
+    ('2', atividade_a, presenca_a, 'false'), ('2', atividade_b, presenca_b, 'true'),
+    ('3', atividade_a, presenca_a, 'true'), ('3', atividade_b, presenca_b, 'true'),
+    ('4', atividade_a, presenca_a, 'false')
+  LOOP
+    PERFORM set_config('fixture.uid','00000000-0000-0000-0000-' || lpad(perfil_ator,12,'0'),true);
+    IF (public.registrar_presenca_inscrito(alvo, 'QR-OUTRO', 'qr')->>'ok') IS DISTINCT FROM esperado
+      OR (public.validar_presenca_remota(registro)->>'ok') IS DISTINCT FROM esperado
+      OR (public.validar_todas_presencas_remotas(alvo)->>'ok') IS DISTINCT FROM esperado
+      OR (public.remover_presenca_remota(registro)->>'ok') IS DISTINCT FROM esperado THEN
+      RAISE EXCEPTION 'Escopo incorreto para ator % e atividade %', perfil_ator, alvo;
+    END IF;
+  END LOOP;
+  IF (public.registrar_presenca_inscrito(atividade_a,'QR-ALUNO','qr')->>'ok') IS DISTINCT FROM 'true'
+    OR (public.registrar_presenca_inscrito(atividade_a,'04:aa:bb:cc','nfc')->>'ok') IS DISTINCT FROM 'true'
+    OR (public.registrar_presenca_inscrito(atividade_a,'RA-ALUNO','manual')->>'ok') IS DISTINCT FROM 'true'
+    OR (public.registrar_presenca_inscrito(atividade_a,'QR-ALUNO','qr',true)->>'ok') IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'Check-in próprio ou regra de janela incorretos.';
+  END IF;
+  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000001',true);
+  IF (public.registrar_presenca_inscrito(atividade_a,'QR-ALUNO','qr',true)->>'ok') IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'Organizador não pode ignorar a janela.';
+  END IF;
+  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000003',true);
+  IF (public.registrar_presenca_inscrito(atividade_b,'QR-TESTE','qr',true)->>'excecao') IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'Professor deve conseguir encaminhar a exceção.';
+  END IF;
+END
+$test$;
+RESET ROLE;
+DO $$ BEGIN
+  IF has_function_privilege('anon','public.registrar_presenca_inscrito(uuid,text,text,boolean)','execute')
+    OR has_function_privilege('authenticated','ppads_presenca_interna.validar_presenca_remota(uuid)','execute') THEN
+    RAISE EXCEPTION 'Permissão de execução indevida.';
+  END IF;
+END $$;
+SELECT 'Quatro RPCs: cenários de autorização aprovados' AS resultado;

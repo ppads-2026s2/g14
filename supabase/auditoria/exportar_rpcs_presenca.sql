@@ -1,6 +1,6 @@
 -- Inventário e exportação de DEFINIÇÕES, sem chamar nenhuma RPC de presença.
 BEGIN TRANSACTION READ ONLY;
-SELECT p.proname, pg_get_function_identity_arguments(p.oid) AS assinatura,
+SELECT n.nspname AS schema, p.proname, pg_get_function_identity_arguments(p.oid) AS assinatura,
        pg_get_function_arguments(p.oid) AS argumentos, pg_get_function_result(p.oid) AS retorno,
        p.prosecdef AS security_definer, p.proconfig, pg_get_userbyid(p.proowner) AS proprietario,
        has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_execute,
@@ -8,11 +8,11 @@ SELECT p.proname, pg_get_function_identity_arguments(p.oid) AS assinatura,
        pg_get_functiondef(p.oid) AS definicao,
        p.proacl AS acl_explicita
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE n.nspname = 'public' AND p.prokind = 'f' AND p.proname IN (
+WHERE n.nspname IN ('public', 'ppads_presenca_interna') AND p.prokind = 'f' AND p.proname IN (
  'registrar_presenca_inscrito', 'registrar_presenca_avulso', 'validar_presenca_remota',
  'validar_todas_presencas_remotas', 'remover_presenca_remota',
- '_ppads_usuario_atual', '_ppads_pode_validar_presenca'
-) ORDER BY 1, 2;
+ '_ppads_usuario_atual', '_ppads_pode_validar_presenca', 'pode_acessar_presenca'
+) ORDER BY 1, 2, 3;
 
 -- Contrato dos identificadores e vínculo por evento, somente metadados.
 SELECT table_name, column_name, data_type, is_nullable
@@ -43,5 +43,14 @@ ORDER BY r.papel;
 SELECT policyname, permissive, roles, cmd, qual, with_check
 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'presenca'
 ORDER BY policyname;
+
+-- Dependências registradas que podem manter referência direta à implementação anterior.
+SELECT p.oid::regprocedure AS rpc, pg_describe_object(d.classid, d.objid, d.objsubid) AS dependencia
+FROM pg_depend d JOIN pg_proc p ON p.oid = d.refobjid
+WHERE d.refclassid = 'pg_catalog.pg_proc'::regclass AND d.deptype = 'n'
+  AND p.pronamespace = 'public'::regnamespace AND p.proname IN (
+    'registrar_presenca_inscrito', 'validar_presenca_remota',
+    'validar_todas_presencas_remotas', 'remover_presenca_remota'
+  ) ORDER BY 1, 2;
 
 ROLLBACK;
