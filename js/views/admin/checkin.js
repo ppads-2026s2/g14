@@ -53,9 +53,16 @@ Views.admin_checkin = function () {
       } else if (metodo === 'qr') {
         h += '<div class="field"><label>Código do QR apresentado</label><input type="text" id="ckId" placeholder="FCI-XXXX-XXXX" class="mono" autocomplete="off"></div>' +
           '<div class="inline" style="margin-bottom:12px"><span class="txt-sub">Simular leitura:</span>' +
-          conf.slice(0, 4).map(i => { const u = DB.usuario(i.usuarioId);
-            return '<button class="btn btn-sm" data-sim="' + i.codigoCheckin + '">' + E(u.nome.split(' ')[0]) + '</button>'; }).join('') +
-          '</div>';
+          conf.slice(0, 4).map(i => {
+            const u = DB.usuario(i.usuarioId);
+            return '<button class="btn btn-sm" data-sim="' + i.codigoCheckin + '">' +
+              E(u.nome.split(' ')[0]) + '</button>';
+          }).join('') +
+          '</div>' +
+          '<button type="button" class="btn btn-block" id="ckAbrirCamera">📷 Ler QR com a câmera</button>' +
+          '<button type="button" class="btn btn-block" id="ckPararCamera" style="display:none;margin-top:8px">Parar câmera</button>' +
+          '<div id="ckCamera" style="display:none;margin-top:12px;width:100%"></div>' +
+          '<div id="ckCameraStatus" class="txt-sub" role="status" aria-live="polite" style="margin-top:8px"></div>';
       } else {
         h += '<div class="field"><label>RA do participante</label><input type="text" id="ckId" placeholder="32210455" class="mono" autocomplete="off"></div>' +
           '<div class="txt-sub" style="margin-bottom:12px">Só quando não houver crachá.</div>';
@@ -203,6 +210,9 @@ Views.admin_checkin = function () {
           enviando = false;
         }
       };
+
+      /* Leitura do QR Code pela câmera do organizador */
+      LeitorCheckin.ligar(root, { campo, executar });
 
       /* Cadastro de participantes sem inscrição */
       const formAvulso = UI.$('#ckFormAvulso', root);
