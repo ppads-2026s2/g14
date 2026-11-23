@@ -12,7 +12,8 @@ Views.admin_relatorios = function () {
       const s = DB.state();
       const aba = App.aba || 'eventos';
       let h = '<div class="tabs">' +
-        [['eventos', 'Histórico de eventos'], ['participantes', 'Participantes'], ['auditoria', 'Registro de operações']]
+        [['eventos', 'Histórico de eventos']].concat(RelatoriosEventos.ABAS)
+          .concat([['participantes', 'Participantes'], ['auditoria', 'Registro de operações']])
           .map(t => '<button data-aba="' + t[0] + '" class="' + (aba === t[0] ? 'active' : '') + '">' + t[1] + '</button>').join('') + '</div>';
 
       if (aba === 'eventos') {
@@ -95,9 +96,12 @@ Views.admin_relatorios = function () {
             '<div class="sub">' + DB.fmtData(l.quando) + (l.usuarioId ? ' · ' + E(DB.usuario(l.usuarioId)?.nome || l.usuarioId) : '') + '</div></div></li>').join('') +
           '</ul></div></div>';
       }
+      /* US27 — inscrições, presenças, participação e conferência, por evento */
+      if (RelatoriosEventos.ABAS.some(t => t[0] === aba)) h += RelatoriosEventos.html(aba);
       return h;
     },
     mount: function (root) {
+      RelatoriosEventos.montar(root);
       UI.$$('[data-aba]', root).forEach(b => b.onclick = () => { App.aba = b.dataset.aba; App.render(); });
       const bs = UI.$('#rBusca', root);
       if (bs) bs.oninput = debounce(() => { App.relBusca = bs.value; App.render(true); }, 260);
