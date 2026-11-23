@@ -48,7 +48,16 @@ DB.cancelarAtividade('A10','Palestrante indisponível.');
 varrer('(remarcada + cancelada)');
 
 try{ var lg=telaLogin();
-  ['Isadora','Elisângela','Cássia'].forEach(function(n){ if(lg.indexOf(n)<0) throw new Error('faltou '+n); });
+  // Verifica os elementos do login e cadastro reais.
+  ['id="logEmail"', 'id="logSenha"', 'id="logEntrar"', 'id="cadForm"'].forEach(function(item) {
+    if (lg.indexOf(item) < 0) throw new Error('faltou ' + item);
+  });
+
+  // A interface publicada não deve oferecer atalhos demonstrativos.
+  ['data-entrar=', 'seed_base.sql', 'Senha de demonstração:', 'Trocar rapidamente de aluno'].forEach(function(item) {
+    if (lg.indexOf(item) >= 0) throw new Error('atalho demonstrativo presente: ' + item);
+  });
+
   ok++; }catch(e){ err++; print('  ✗ telaLogin → '+e); }
 
 ['futuros','passados','disponiveis',''].forEach(function(p){

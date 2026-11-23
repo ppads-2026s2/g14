@@ -30,7 +30,21 @@
     return data ? instanteLocal(data + 'T23:59:59.999') : data;
   }
 
+  // Referências existentes no banco, mesmo quando o perfil está oculto pela RLS.
+  const usuariosReferenciadosNoBanco = new Set();
+
   function registrarIds(payload) {
+    usuariosReferenciadosNoBanco.clear();
+
+    (payload.evento || []).forEach(e => {
+      if (e.responsavel_id)
+        usuariosReferenciadosNoBanco.add(e.responsavel_id);
+    });
+
+    (payload.evento_organizador || []).forEach(eo => {
+      if (eo.usuario_id)
+        usuariosReferenciadosNoBanco.add(eo.usuario_id);
+    });
     ['usuario', 'local', 'bloqueio_local', 'evento', 'atividade'].forEach(t => {
       const mapa = ids[t]; mapa.porLegado.clear(); mapa.porBanco.clear();
       (payload[t] || []).forEach(r => {
@@ -44,8 +58,14 @@
     if (id === null || id === undefined || id === '') return null;
     const mapa = ids[tabela];
     const encontrado = mapa && (mapa.porLegado.get(id) || mapa.porLegado.get(String(id)));
-    if (!encontrado) throw new Error('Não foi possível relacionar ' + tabela + ' com o ID ' + id + '.');
-    return encontrado;
+    if (encontrado) return encontrado;
+
+    // Preserva somente referências recebidas do próprio Supabase.
+    // UUIDs desconhecidos continuam sendo recusados.
+    if (tabela === 'usuario' &&
+        usuariosReferenciadosNoBanco.has(id)) return id;
+
+    throw new Error('Não foi possível relacionar ' + tabela + ' com o ID ' + id + '.');
   }
   function idLegado(tabela, id) {
     if (id === null || id === undefined) return null;

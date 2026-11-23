@@ -18,6 +18,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       DB.saveLocal();
     }
 
+    // Inicializa coleções ausentes antes de renderizar a interface.
+    // Não substitui dados já carregados do Supabase.
+    const estadoInicial = DB.state();
+
+    const colecoes = [
+      'usuarios',
+      'locais',
+      'eventos',
+      'atividades',
+      'inscricoes',
+      'presencas',
+      'certificados'
+    ];
+
+    for (const nome of colecoes) {
+      if (estadoInicial[nome] == null) {
+        estadoInicial[nome] = [];
+      }
+    }
+
     // Por último, inicializa a interface.
     App.iniciar();
 
