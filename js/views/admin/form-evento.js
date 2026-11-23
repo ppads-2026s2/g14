@@ -4,6 +4,7 @@
 function formEvento(ev) {
   let idSalvo = ev?.id;
   const novo = !ev;
+  const podeGerirEquipe = App.ehAdmin();
   UI.modal({
     titulo: novo ? 'Novo evento' : 'Editar evento',
     sub: 'O evento principal agrupa atividades e sessões.',
@@ -17,7 +18,7 @@ function formEvento(ev) {
         [['presencial', 'Presencial'], ['hibrido', 'Híbrido'], ['remoto', 'Remoto']]
           .map(o => '<option value="' + o[0] + '"' + ((novo ? 'presencial' : ev.modalidade) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
         '</select><div class="help">As atividades vinculadas podem ter modalidade própria.</div></div>' +
-      '<div class="field"><label>Coordenação</label><select id="eOrg">' + UI.optUsuarios(novo ? 'U2' : ev.organizadorId) + '</select></div>' +
+      '<div class="field"><label>Coordenação</label><select id="eOrg"' + (podeGerirEquipe ? '' : ' disabled') + '>' + UI.optUsuarios(novo ? 'U2' : ev.organizadorId) + '</select></div>' +
       '<div class="field"><label>Situação</label><select id="eSt">' +
         ['rascunho', 'publicado', 'realizado', 'cancelado'].map(s => '<option' + (!novo && ev.status === s ? ' selected' : '') + '>' + s + '</option>').join('') +
         '</select></div></div>' +
@@ -29,7 +30,7 @@ function formEvento(ev) {
       '<div class="divider"></div>' +
       '<div class="field"><label>Adicionar organizadores</label>' +
         '<div class="chips" id="eOrgChips"></div>' +
-        '<div class="add-row">' +
+        '<div class="add-row"' + (podeGerirEquipe ? '' : ' hidden') + '>' +
           '<select id="eOrgSel">' + UI.optUsuarios(null, ['professor', 'organizador']) + '</select>' +
           '<button type="button" class="btn" id="eOrgAdd">Adicionar</button>' +
         '</div>' +
@@ -55,7 +56,7 @@ function formEvento(ev) {
           ? orgs.map(id => { const u = DB.usuario(id); if (!u) return '';
               return '<span class="chip"><span class="av">' + UI.iniciais(u.nome) + '</span><b>' + E(u.nome) + '</b>' +
                 '<span class="fn">' + E(u.cargo || '') + '</span>' +
-                '<button type="button" class="x" data-rmorg="' + id + '" title="Remover">&times;</button></span>'; }).join('')
+                (podeGerirEquipe ? '<button type="button" class="x" data-rmorg="' + id + '" title="Remover">&times;</button>' : '') + '</span>'; }).join('')
           : '<span class="txt-sub">Nenhum organizador além da coordenação.</span>';
         ov.querySelectorAll('[data-rmorg]').forEach(b => b.onclick = () => {
           orgs = orgs.filter(x => x !== b.dataset.rmorg); pintarOrgs();

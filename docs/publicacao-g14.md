@@ -45,7 +45,46 @@ Antes de aplicar, guardar a definição, proprietário e ACL originais com o exp
 ### Ordem da proteção de presença
 
 1. Capturar o catálogo no SQL Editor com supabase/auditoria/exportar_rpcs_presenca.sql e supabase/auditoria/verificar_leitura_sensivel.sql. Guardar privadamente definições, proprietário, ACL, políticas e os comandos de reversão. Verificar também chamadas internas no corpo das funções, pois nem toda referência textual aparece em pg_depend.
-2. Conferir o histórico de migrations no projeto. Aplicar apenas após aprovação e na ordem: 20261122195000 (contenção anônima), 20261122201000 (avulsos), 20261123001500 (leitura por evento), 20261123004500 (quatro RPCs). A contenção é independente da cadeia de presença e aborta se alterar privilégios efetivos de leitura do papel authenticated. O candidato exige uma sessão válida antes de carregar dados protegidos.
+2. Conferir o histórico de migrations no projeto. Aplicar apenas após aprovação e na ordem: 20261122195000 (contenção anônima), 20261122201000 (avulsos), 20261123001500 (leitura por evento), 20261123004500 (quatro RPCs), 20261123013000 (dados administrativos) e 20261123020000 (versionamento do trigger de cadastro Auth). A última migration substitui as políticas permissivas de `usuario`, `inscricao`, `evento_organizador`, `evento` e `atividade`; por isso deve vir depois de toda a cadeia de presença. A contenção inicial aborta se alterar privilégios efetivos de leitura do papel authenticated. O candidato exige uma sessão válida antes de carregar dados protegidos.
 3. Reexecutar as auditorias. Confirmar anon sem leitura em usuario e inscricao, authenticated com leitura esperada por RLS, RPCs públicas sem EXECUTE para anon e implementações privadas sem EXECUTE para authenticated. Com contas e registros de teste autorizados, validar login, inscrições, QR, NFC físico, entrada manual, avulsos, duplicidade, persistência após recarregar e relatório. Usar dois organizadores de eventos diferentes para verificar as recusas de registro, validação individual e em lote, remoção e leitura. Confirmar que o aluno só registra e vê a própria presença, e que apenas professor consegue ignorar a janela.
 
 Para reverter 20261123004500, em uma transação e como proprietário, remover apenas os quatro wrappers públicos com as assinaturas da migration e mover as quatro implementações internas de volta para public usando ALTER FUNCTION ... SET SCHEMA public. Reaplicar as ACLs capturadas e reexecutar a auditoria. Usar DROP com RESTRICT, conferindo dependências antes de prosseguir. Para reverter também as migrations anteriores, seguir a ordem inversa: restaurar a definição do wrapper avulso e a política capturadas antes de 20261123001500, remover o auxiliar sem CASCADE e seguir a reversão de 20261122201000. A reversão da contenção usa os grants capturados por verificar_leitura_sensivel.sql. Revisar o acesso restaurado antes de disponibilizar o site.
+
+## Proteção dos dados administrativos
+
+Antes de `20261123013000_restringir_dados_administrativos.sql`, salvar em arquivo privado o resultado da auditoria consolidada com proprietários, `relrowsecurity`, grants de tabela e coluna e `pg_get_expr` de todas as políticas das cinco tabelas. Salvar também as definições dos triggers existentes em `evento` e `atividade`. A migration deve ser executada pelo proprietário das tabelas e funções; ela não altera registros.
+
+A política final é: eventos e atividades continuam legíveis por `anon`; `usuario`, `inscricao` e `evento_organizador` exigem autenticação e são filtrados por identidade/evento. Alunos leem apenas o próprio usuário e as próprias inscrições. Organizadores leem participantes, inscrições, códigos de check-in e vínculos somente dos próprios eventos, editam apenas esses eventos e atividades e não alteram equipe, responsável ou identidades. Professores mantêm leitura e administração globais. Escrita direta em `usuario` e `inscricao` fica bloqueada para o navegador; cadastro continua em Supabase Auth e inscrições continuam pelas RPCs existentes.
+
+Após aplicar em homologação, repetir a auditoria e confirmar:
+
+1. `anon` possui somente `SELECT` em `evento` e `atividade`, sem privilégios em `usuario`, `inscricao` ou `evento_organizador` e sem DML administrativo.
+2. Não existe política `ALL`, `USING (true)` ou `WITH CHECK (true)` de escrita nas cinco tabelas. As únicas expressões verdadeiras são as duas políticas públicas de `SELECT`.
+3. Aluno não lê outro usuário nem outro `codigo_checkin`; organizadores de eventos diferentes não cruzam usuários, inscrições, vínculos, alterações ou exclusões; professor mantém o escopo global.
+4. Login, restauração de sessão, cadastro Auth, inscrição/cancelamento por RPC, CRUD autorizado, QR, NFC, RA, avulso, validação, remoção, CSV e relatório passam com contas fictícias.
+
+Para reversão, manter o site privado e executar em uma transação, na ordem inversa: remover os triggers `ppadst_proteger_atividade` e `ppadst_proteger_evento`; remover somente as políticas `ppads_*` criadas pela migration; recriar as políticas anteriores exatamente com os comandos capturados; restaurar os grants de tabela e coluna por grantor; remover explicitamente as oito funções (seis auxiliares de autorização e duas funções de trigger) e o schema `ppads_seguranca_interna`, sempre com `RESTRICT`. Repetir a auditoria antes de `COMMIT`. Não usar `CASCADE`. A reversão restaura permissões potencialmente vulneráveis e, portanto, não autoriza republicação.
+
+O teste local de regressão das políticas é `testes/seguranca-dados-rls.sql`. Ele contém trava pelo nome do banco e deve rodar somente num PostgreSQL descartável vazio chamado `g14_seguranca_dados_fixture`.
+
+
+## Cadastro via Supabase Auth (migração 20261123020000)
+
+O catálogo real confirmou `auth.users` com trigger `ppads_novo_aluno` (AFTER INSERT),
+ligado a `public.ppads_criar_perfil_aluno()` (proprietário postgres, SECURITY DEFINER).
+A migration 20261123020000 versiona o comportamento já instalado sem associação
+por e-mail a perfis antigos, preserva a definição do trigger existente e aborta
+caso sua configuração ou proprietário sejam incompatíveis. Teste isolado:
+`testes/cadastro-auth.sql` no banco descartável `g14_cadastro_auth_fixture`.
+
+Os 48 perfis legados sem `auth_user_id` devem ser tratados por um procedimento
+administrativo de verificação de identidade, nunca por vinculação automática
+baseada apenas no e-mail. Para reversão da migration de cadastro, restaurar
+privadamente a definição, privilégios e estado do trigger capturados antes
+da aplicação; **não** apagar `auth.users` nem perfis existentes.
+
+**Pendências anteriores à homologação:** realizar backup do schema e comparar
+as seis migrations com a versão real; confirmar a integração do cadastro Auth,
+a sincronização de equipe/usuários e os contratos das RPCs de inscrição; rodar
+as suítes JS e os testes SQL descartáveis após importar esta correção.
+Não aplicar em produção ou publicar antes da homologação autorizada.
