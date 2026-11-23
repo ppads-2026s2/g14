@@ -32,7 +32,11 @@ Views.evento = function (params) {
         });
         h += '</tbody></table></div>';
       }
-      h += '</div></div></div>';
+      h += '</div></div>';
+      // materiais publicados (slides, PDFs, vídeos, fotos) — coluna principal, abaixo da programação
+      h += '<div style="margin-top:18px">' + cartaoMateriais('Materiais do evento',
+        DB.materiaisDoEvento(ev.id, true), DB.materiaisCarregados(App.usuario)) + '</div>';
+      h += '</div>';
 
       h += '<div class="stack">' +
         '<div class="card"><div class="card-head"><h2>Sobre o evento</h2></div><div class="card-body">' +
@@ -52,6 +56,10 @@ Views.evento = function (params) {
         '</div>';
       h += '</div>';
       return h;
+    },
+    mount: function (root) {
+      garantirMateriais();
+      ligarMateriais(root);
     }
   };
 };

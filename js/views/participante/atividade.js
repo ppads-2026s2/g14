@@ -57,6 +57,8 @@ Views.atividade = function (params) {
       }
       if (a.modalidade !== 'digital' && loc) h += '<div class="divider"></div>' + mapaCampus(loc);
       h += '</div></div>';
+      /* materiais publicados desta atividade */
+      h += cartaoMateriais('Materiais da atividade', DB.materiaisDaAtividade(a.id, true), DB.materiaisCarregados(App.usuario));
       h += '</div>';
 
       /* coluna lateral — inscrição */
@@ -119,6 +121,8 @@ Views.atividade = function (params) {
       return h;
     },
     mount: function (root) {
+      garantirMateriais();
+      ligarMateriais(root);
       const bi = UI.$('[data-inscrever]', root);
       if (bi) bi.onclick = async () => {
         bi.disabled = true;                       // evita duplo clique enquanto o banco responde
