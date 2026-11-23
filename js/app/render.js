@@ -42,11 +42,8 @@ Object.assign(App, {
   },
 
   iniciar() {
-    DB.load();
-    // US17 — atividades já encerradas recebem seus certificados automaticamente.
-    DB.emitirCertificadosAutomaticos();
-    const s = DB.state();
-    if (s.sessaoId) this.usuario = DB.usuario(s.sessaoId);
+    // main.js já carregou/sincronizou os dados e validou o usuário no Auth.
+    // Não ler DB.state().sessaoId para autenticar alguém.
     window.addEventListener('hashchange', () => { this.aba = null; this.render(); });
     this.iniciarVigia();
     this.render();

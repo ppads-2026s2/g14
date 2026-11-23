@@ -142,6 +142,45 @@ O que comprova que o aluno esteve na palestra é a leitura da carteirinha **no l
 O professor também pode registrar presença manualmente e, marcando *“fora do horário”*,
 fazer o lançamento de exceção previsto no documento de escopo.
 
+## Participação EaD (TV Mackenzie no YouTube)
+
+Alunos EaD não passam pelo leitor da sala: acompanham o evento pela transmissão ao vivo da
+**TV Mackenzie no YouTube**. O registro deles vira uma presença comum (método `ead`), então
+aparece na lista de presenças, no extrato de AC, nos indicadores e na emissão de certificados.
+
+1. **Transmissão** — em **Durante o evento → Participação EaD**, a organização habilita o
+   registro EaD na atividade, informa o link do YouTube e define (ou gera) o **código de
+   participação**.
+2. **Código na tela** — o código é exibido e falado durante a transmissão. É ele que
+   evidencia que o aluno assistiu.
+3. **Registro** — na página da atividade, o aluno abre a transmissão e clica em
+   **Registrar participação EaD**, informando o **polo** e o **código**. Não precisa de
+   inscrição: assistir pela transmissão não ocupa vaga na sala.
+4. **Validação** — o registro entra como *“a validar”*. A organização confere a lista e
+   **valida** (individualmente ou em lote) ou **recusa** com um motivo, que é enviado ao aluno.
+5. **Certificado** — só sai para participação **validada**, e o texto cita que a atividade
+   foi acompanhada pela transmissão.
+
+O que o sistema recusa, e por quê:
+
+| Situação | O que acontece |
+|---|---|
+| Atividade sem registro EaD habilitado | Recusa — só vale em atividade transmitida |
+| Antes do início ou mais de 30 min depois do término | Recusa — o registro acompanha o horário da transmissão |
+| Código diferente do exibido | Recusa e conta a tentativa; depois de **3 erros** o registro passa a depender da organização |
+| Aluno que já tem presença (na sala ou EaD) | Recusa — uma presença por aluno e atividade; quem registrou EaD também não faz check-in na sala |
+| Perfil que não é aluno | Recusa — professor e organizador não registram participação própria |
+
+A organização também pode **lançar a participação pelo RA** (para quem foi confirmado por
+outro meio, como a lista do chat) — sem código, já validada e, marcando *“fora do horário”*,
+depois de encerrada a transmissão. Registro com certificado emitido não pode mais ser recusado.
+
+As regras estão em `js/dominio/ead.js`; as telas, em `js/views/participante/ead.js` (aluno)
+e `js/views/admin/ead.js` (organização). A base de demonstração já traz a transmissão
+habilitada em três atividades: *Carreira em segurança da informação* (código `CIBER26`),
+*Abertura da STI 2026* (`STI2026`) e *Painel: mercado de dados e IA generativa* (`IAGEN26`).
+O link cadastrado é o do canal — troque pelo link da transmissão de cada atividade.
+
 ## Locais e auditórios (US02)
 
 O Administrador tem uma tela própria no menu — **Organizar → Locais e auditórios** — para
@@ -244,7 +283,17 @@ em **Minhas inscrições → Certificados → Abrir PDF**.
 Como *Cássia* → **⋯ → Comunicar os inscritos**: envie “troca de sala”. O aviso aparece
 imediatamente na caixa de todos os inscritos.
 
-**8. Registros e gestão**
+**8. Participação EaD**
+Entre como *Marina Okamoto* (via “entrar como outro aluno”) e, pelo **🕐**, vá para
+`06/10/2026 19:10`. Abra “Painel: mercado de dados e IA generativa nas empresas”: o cartão
+**Transmissão ao vivo** oferece o link do YouTube e **Registrar participação EaD**. Informe
+um polo e um código errado — o sistema recusa e conta a tentativa. Informe `IAGEN26`: o
+registro entra como *“aguardando validação”*. Volte como *Elisângela* → **Participação EaD**:
+valide o registro, ou recuse com um motivo e veja o aviso chegar na caixa da aluna.
+Como *Cássia*, emita os certificados da atividade — a aluna EaD recebe o dela mesmo sem
+ter inscrição.
+
+**9. Registros e gestão**
 **AC e voluntariado** (horas consolidadas, AC e APO separados), **Evidências** (fotos
 vinculadas ao evento), **Painel gerencial** (alunos alcançados, ocupação, comparecimento)
 e **Relatórios** (histórico e registro de operações).
@@ -344,8 +393,13 @@ $JSC testes/telas.js        # renderiza todas as telas nos 3 perfis, em 4 moment
 $JSC testes/permissoes.js   # rotas, permissões e botões restritos por perfil
 ```
 
+Sem o `jsc`, o Node roda tudo de uma vez: `node testes/executar.js`. Uma suíte isolada:
+`node testes/_ambiente-node.js testes/ead.js`.
+
 Resultado atual: **132 critérios de aceitação**, **113 regras de negócio**,
-**341 renderizações** e **48 checagens de permissão** — sem pendências.
+**365 renderizações**, **48 checagens de permissão** e **93 verificações da participação
+EaD** (`testes/ead.js`: transmissão, registro, validação, integração com certificados/AC/
+indicadores, telas e permissões) — sem pendências.
 O `testes/auditoria.js` é o mais útil para conferir cobertura: cada linha nomeia o
 critério do documento que está sendo verificado (fluxo principal, situações alternativas,
 erros e impedimentos, ausência de dados, regras de negócio e permissões).

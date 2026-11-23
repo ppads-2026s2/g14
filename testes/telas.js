@@ -13,7 +13,7 @@ var telas=[['catalogo',{}],['evento',{id:'E2'}],['evento',{id:'E1'}],['atividade
  ['atividade',{id:'A6'}],['atividade',{id:'A7'}],['minhas',{}],['avisos',{}],
  ['certificado',{id:DB.state().certificados[0].id}],
  ['admin_locais',{}],['admin_agenda',{}],['admin_eventos',{}],['admin_inscricoes',{id:'A5'}],
- ['admin_inscricoes',{id:'A7'}],['admin_checkin',{}],['admin_certificados',{}],['admin_ac',{}],
+ ['admin_inscricoes',{id:'A7'}],['admin_checkin',{}],['admin_ead',{}],['admin_ead',{id:'A5'}],['admin_certificados',{}],['admin_ac',{}],
  ['admin_evidencias',{}],['admin_dashboard',{}],['admin_relatorios',{}]];
 var abas={ minhas:['inscricoes','cracha','certificados','ac'],
            admin_ac:['consolidado','voluntarios','lancamentos'],
@@ -74,13 +74,35 @@ try{
 delete window.jspdf;
 
 try{ var lg=telaLogin();
-  ['Isadora','Elisângela','Cássia'].forEach(function(n){ if(lg.indexOf(n)<0) throw new Error('faltou '+n); });
+  // Verifica os elementos do login e cadastro reais.
+  ['id="logEmail"', 'id="logSenha"', 'id="logEntrar"', 'id="cadForm"'].forEach(function(item) {
+    if (lg.indexOf(item) < 0) throw new Error('faltou ' + item);
+  });
+
+  // A interface publicada não deve oferecer atalhos demonstrativos.
+  ['data-entrar=', 'seed_base.sql', 'Senha de demonstração:', 'Trocar rapidamente de aluno'].forEach(function(item) {
+    if (lg.indexOf(item) >= 0) throw new Error('atalho demonstrativo presente: ' + item);
+  });
+
   ok++; }catch(e){ err++; print('  ✗ telaLogin → '+e); }
 
 ['futuros','passados','disponiveis',''].forEach(function(p){
   App.filtros={periodo:p,categoria:'workshop'};
   try{ Views.catalogo({}).html(); ok++; }catch(e){ err++; print('  ✗ filtro '+p+' → '+e); }
 });
+
+try {
+  const avulso = { id: 'p-avulsa', bancoId: 'uuid-p-avulsa', atividadeId: 'A4', usuarioId: null,
+    inscricaoId: null, metodo: 'avulso', avulso: { nome: 'Pessoa Avulsa Teste' }, validada: true };
+  DB.state().presencas.push(avulso);
+  App.aba = 'participantes';
+  App.relBusca = 'Pessoa Avulsa Teste';
+  const html = Views.admin_relatorios().html();
+  if (!html.includes('Presenças sem inscrição') || !html.includes(avulso.avulso.nome)) {
+    throw new Error('presença avulsa não aparece no relatório nominal');
+  }
+  ok++;
+} catch (e) { err++; print('  ✗ relatório de presença avulsa → ' + e); }
 
 avisos.slice(0,8).forEach(function(a){ print('  ⚠ '+a); });
 print('\n'+ok+' renderizações sem erro, '+err+' falhas, '+avisos.length+' avisos');

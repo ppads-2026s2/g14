@@ -31,7 +31,8 @@ var MATRIZ=[
  ['gerenciarEvento', false,true, true ],  // US05
  ['cancelarEvento',  false,true, true ],  // US06
  ['presencas',       false,true, true ],  // US16
- ['certificados',    false,false,true ],  // US17 — emitir
+ ['ead',             false,true, true ],  // participação EaD
+ ['certificados',    false,false,true ],  // US17/US19
  ['verificarCertificados', false,true,true ], // US19 — conferir
  ['ac',              false,true, true ],  // US20
  ['voluntarios',     false,true, true ],  // US22

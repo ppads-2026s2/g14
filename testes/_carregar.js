@@ -15,6 +15,7 @@ var ARQUIVOS_DOMINIO = [
   'js/dominio/locais.js',
   'js/dominio/inscricoes.js',
   'js/dominio/presencas.js',
+  'js/dominio/ead.js',
   'js/dominio/certificados.js',
   'js/dominio/ac.js',
   'js/dominio/voluntariado.js',
@@ -24,6 +25,7 @@ var ARQUIVOS_DOMINIO = [
 ];
 var ARQUIVOS_INTERFACE = [
   'js/ui/ui.js',
+  'js/ui/certificado-pdf.js',
   'js/ui/ajudantes.js',
   'js/views/registro.js',
   'js/views/participante/catalogo.js',
@@ -32,6 +34,7 @@ var ARQUIVOS_INTERFACE = [
   'js/views/participante/minhas.js',
   'js/views/participante/certificado.js',
   'js/views/participante/presenca.js',
+  'js/views/participante/ead.js',
   'js/views/participante/avisos.js',
   'js/views/admin/locais.js',
   'js/views/admin/agenda.js',
@@ -39,6 +42,7 @@ var ARQUIVOS_INTERFACE = [
   'js/views/admin/form-evento.js',
   'js/views/admin/inscricoes.js',
   'js/views/admin/checkin.js',
+  'js/views/admin/ead.js',
   'js/views/admin/certificados.js',
   'js/views/admin/ac.js',
   'js/views/admin/evidencias.js',

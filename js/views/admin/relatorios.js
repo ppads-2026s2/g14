@@ -74,6 +74,17 @@ Views.admin_relatorios = function () {
             '<td class="num">' + DB.totalHorasAC(u.id) + 'h</td></tr>';
         });
         h += '</tbody></table></div>' + (us.length > 60 ? '<div class="txt-sub" style="padding:10px 14px">Exibindo 60 de ' + us.length + ' participantes.</div>' : '') + '</div></div>';
+
+        const avulsas = (s.presencas || []).filter(p => p.avulso &&
+          (!q || [p.avulso.nome, p.avulso.ra].some(valor => String(valor || '').toLowerCase().includes(q))));
+        if (avulsas.length) {
+          h += '<div class="card"><div class="card-head"><h2>Presenças sem inscrição</h2></div>' +
+            '<div class="card-body table-wrap"><table><thead><tr><th>Participante</th><th>Atividade</th>' +
+            '<th>Presença</th></tr></thead><tbody>' + avulsas.map(p =>
+              '<tr><td>' + E(p.avulso.nome) + '</td><td>' +
+              E(DB.atividade(p.atividadeId)?.titulo || 'Atividade indisponível') + '</td><td>' +
+              (p.validada ? 'Validada' : 'A validar') + '</td></tr>').join('') + '</tbody></table></div></div>';
+        }
       }
 
       if (aba === 'auditoria') {

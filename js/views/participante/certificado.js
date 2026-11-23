@@ -46,8 +46,11 @@ Views.certificado = function (params) {
         '<div class="txt">' + (u.ra ? 'RA ' + E(u.ra) + ', ' : '') +
           (ePalestrante ? 'palestrou na atividade ' : 'participou da atividade ') + '<b>' + E(a.titulo) + '</b>' +
           (ev ? ', integrante do evento <b>' + E(ev.titulo) + '</b>' : '') +
-          ', realizada em ' + E(DB.fmtData(a.inicio)) + ', na modalidade ' + UI.mod(a.modalidade).nome.toLowerCase() +
-          (a.modalidade !== 'digital' && DB.local(a.localId) ? ' (' + E(DB.local(a.localId).nome) + ')' : '') +
+          ', realizada em ' + E(DB.fmtData(a.inicio)) +
+          ((DB.presencaDe(a.id, u.id) || {}).metodo === 'ead'
+            ? ', acompanhada pela transmissão ao vivo da TV Mackenzie (participação EaD)'
+            : ', na modalidade ' + UI.mod(a.modalidade).nome.toLowerCase() +
+              (a.modalidade !== 'digital' && DB.local(a.localId) ? ' (' + E(DB.local(a.localId).nome) + ')' : '')) +
           ', com carga horária de <b>' + c.cargaHoraria + ' hora(s)</b>.</div>' +
         '<div class="sig">' +
           '<div class="sigline">Profa. Daniela Ferreira<br><span class="muted">Diretora da FCI</span></div>' +

@@ -147,16 +147,27 @@ Views.admin_inscricoes = function (params) {
         if (!r.ok) { App.render(); return UI.toast(r.msg, 'danger'); }
         UI.toast(DB.usuario(alvo.usuarioId).nome + ' promovido para confirmado.', 'ok'); App.render();
       });
-      UI.$$('[data-pres]', root).forEach(b => b.onclick = () => {
+      UI.$$('[data-pres]', root).forEach(b => b.onclick = async () => {
         const u = DB.usuario(b.dataset.pres);
-        // o professor pode registrar manualmente mesmo fora da janela (operação de exceção)
-        const r = DB.checkin(a.id, u.ra || u.cracha, u.ra ? 'manual' : 'nfc', App.usuario.id,
-          { ignorarJanela: true, origem: 'operador' });
-        UI.toast(r.msg, r.ok ? 'ok' : 'danger'); App.render();
+        if (b.disabled || !u || !App.usuario || !App.pode('presencas')) return;
+        b.disabled = true;
+        try {
+          const r = await DB.checkinRemoto(a.id, u.ra || u.cracha, u.ra ? 'manual' : 'nfc', App.usuario.id,
+            { ignorarJanela: App.usuario.perfil === 'professor' });
+          UI.toast(r.ok && !r.presenca ? 'O banco aceitou o registro, mas a presença ainda não está visível.' : r.msg,
+            r.ok ? (r.presenca ? 'ok' : 'warn') : 'danger');
+          if (r.ok) App.render();
+        } finally { b.disabled = false; }
       });
-      UI.$$('[data-valpres]', root).forEach(b => b.onclick = () => {
-        DB.validarPresenca(b.dataset.valpres, App.usuario.id);
-        UI.toast('Presença validada.', 'ok'); App.render();
+      UI.$$('[data-valpres]', root).forEach(b => b.onclick = async () => {
+        const p = DB.presencasDaAtividade(a.id).find(item => item.id === b.dataset.valpres);
+        if (!p || b.disabled) return;
+        b.disabled = true;
+        try {
+          const r = p.bancoId ? await DB.validarPresencaRemota(p.bancoId) : { ok: DB.validarPresenca(p.id, App.usuario.id) };
+          UI.toast(r.msg || (r.ok ? 'Presença validada.' : 'Validação recusada.'), r.ok ? 'ok' : 'danger');
+          if (r.ok) App.render();
+        } finally { b.disabled = false; }
       });
       UI.$$('[data-valvol]', root).forEach(b => b.onclick = () => {
         const v = DB.state().voluntarios.find(x => x.id === b.dataset.valvol);
@@ -171,13 +182,28 @@ Views.admin_inscricoes = function (params) {
       };
       UI.$$('[data-edvol]', root).forEach(b => b.onclick = () =>
         formVoluntario(DB.state().voluntarios.find(v => v.id === b.dataset.edvol)));
-      if (UI.$('#validarTodas', root)) UI.$('#validarTodas', root).onclick = () => {
-        const n = DB.validarTodasPresencas(a.id, App.usuario.id);
-        UI.toast(n + ' presença(s) validada(s).', 'ok'); App.render();
+      if (UI.$('#validarTodas', root)) UI.$('#validarTodas', root).onclick = async () => {
+        const pendentes = DB.presencasDaAtividade(a.id).filter(p => !p.validada);
+        if (pendentes.some(p => p.bancoId)) {
+          const r = await DB.validarTodasPresencasRemotas(a.id);
+          if (!r.ok) return UI.toast(r.msg || 'Validação recusada.', 'danger');
+          UI.toast(r.msg || 'Validação confirmada no Supabase.', 'ok');
+        }
+        const locais = pendentes.filter(p => !p.bancoId);
+        locais.forEach(p => DB.validarPresenca(p.id, App.usuario.id));
+        if (locais.length) UI.toast(locais.length + ' presença(s) local(is) validada(s).', 'ok');
+        App.render();
       };
       if (UI.$('#comunicar')) UI.$('#comunicar').onclick = () => formComunicado(a);
-      UI.$$('[data-rmpres]', root).forEach(b => b.onclick = () => {
-        DB.removerPresenca(b.dataset.rmpres); UI.toast('Presença removida.', 'warn'); App.render();
+      UI.$$('[data-rmpres]', root).forEach(b => b.onclick = async () => {
+        const p = DB.presencasDaAtividade(a.id).find(item => item.id === b.dataset.rmpres);
+        if (!p || b.disabled) return;
+        b.disabled = true;
+        try {
+          const r = p.bancoId ? await DB.removerPresencaRemota(p.bancoId) : { ok: DB.removerPresenca(p.id) };
+          UI.toast(r.msg || (r.ok ? 'Presença removida.' : 'Remoção recusada.'), r.ok ? 'warn' : 'danger');
+          if (r.ok) App.render();
+        } finally { b.disabled = false; }
       });
       if (UI.$('#emitir')) UI.$('#emitir').onclick = () => {
         const r = DB.emitirCertificados(a.id);

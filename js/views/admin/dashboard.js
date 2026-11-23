@@ -21,7 +21,8 @@ Views.admin_dashboard = function () {
       h += '<div class="grid g3" style="margin-bottom:20px">' +
         stat('Eventos', ind.eventos, ind.atividades + ' atividades') +
         stat('Inscritos', ind.inscricoes, ind.alunosAlcancados + ' alunos distintos') +
-        stat('Presentes', ind.presentes, ind.comparecimento + '% de comparecimento') +
+        stat('Presentes', ind.presentes, ind.comparecimento + '% de comparecimento' +
+             (ind.presentesEad ? ' · ' + ind.presentesEad + ' pela transmissão (EaD)' : '')) +
         stat('Vagas oferecidas', ind.vagasTotais, ind.ocupacao + '% de ocupação') +
         stat('Em fila de espera', ind.espera, ind.cancelamentos + ' cancelamento(s)') +
         stat('Certificados', ind.certificados,
