@@ -10,8 +10,18 @@ SELECT p.proname, pg_get_function_identity_arguments(p.oid) AS assinatura,
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' AND p.prokind = 'f' AND p.proname IN (
  'registrar_presenca_inscrito', 'registrar_presenca_avulso', 'validar_presenca_remota',
- 'validar_todas_presencas_remotas', 'remover_presenca_remota'
+ 'validar_todas_presencas_remotas', 'remover_presenca_remota',
+ '_ppads_usuario_atual', '_ppads_pode_validar_presenca'
 ) ORDER BY 1, 2;
+
+-- Contrato dos identificadores e vínculo por evento, somente metadados.
+SELECT table_name, column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public' AND (table_name, column_name) IN (
+  ('inscricao','codigo_checkin'), ('usuario','cracha'), ('usuario','identificacao_institucional'),
+  ('usuario','auth_user_id'), ('atividade','evento_id'),
+  ('evento_organizador','evento_id'), ('evento_organizador','usuario_id')
+) ORDER BY table_name, column_name;
 
 -- Confere se o esquema permite avulsos, sem selecionar registros de presença.
 SELECT column_name, data_type, is_nullable

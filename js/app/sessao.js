@@ -28,7 +28,7 @@ Object.assign(App, {
     this.usuario = usuario;
     DB.state().sessaoId = usuario.id;
     DB.saveLocal();
-    if (['professor', 'organizador'].includes(usuario.perfil) && DB.recarregarPresencas) {
+    if (DB.recarregarPresencas) {
       try {
         await DB.recarregarPresencas();
       } catch (erro) {

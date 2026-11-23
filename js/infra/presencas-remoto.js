@@ -103,6 +103,7 @@
         } catch (erro) {
           return {
             ...r,
+            listaAtualizada: false,
             msg: (r.msg || 'Operação realizada.') +
               ' O banco confirmou a operação, mas a lista não atualizou: ' +
               erro.message
@@ -123,12 +124,23 @@
   async function checkinRemoto(
     atividadeId, identificador, metodo, _operadorId, opts
   ) {
-    return chamar('registrar_presenca_inscrito', {
-      p_atividade: idBanco('atividade', atividadeId),
-      p_identificador: identificador,
+    const valor = String(identificador ?? '').trim();
+    if (!atividadeId || !valor || !['qr', 'nfc', 'manual'].includes(metodo)) {
+      return { ok: false, msg: 'Selecione a atividade e informe um identificador válido.' };
+    }
+    let atividadeBanco;
+    try { atividadeBanco = idBanco('atividade', atividadeId); }
+    catch (erro) { return { ok: false, msg: erro.message }; }
+    const r = await chamar('registrar_presenca_inscrito', {
+      p_atividade: atividadeBanco,
+      p_identificador: valor,
       p_metodo: metodo,
       p_ignorar_janela: !!opts?.ignorarJanela
     });
+    if (!r.ok) return r;
+    const presenca = r.listaAtualizada === false ? null : (state().presencas || [])
+      .find(p => p.bancoId && p.bancoId === r.presenca_id && p.atividadeId === atividadeId);
+    return { ...r, presenca, usuario: presenca ? DB.usuario(presenca.usuarioId) : null };
   }
 
   async function registrarParticipanteAvulsoRemoto(

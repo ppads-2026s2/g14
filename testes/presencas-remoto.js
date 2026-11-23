@@ -32,6 +32,14 @@ globalThis.supabaseClient = {
   } }),
   rpc: async (nome, opcoes) => {
     chamadas.push([nome, opcoes]);
+    if (nome === 'registrar_presenca_inscrito') {
+      if (opcoes.p_identificador === 'SEM-REDE') throw new Error('Conexão indisponível');
+      if (opcoes.p_identificador === 'OUTRO-USUARIO') return { data: { ok: false, msg: 'Sem autorização' } };
+      if (chamadas.filter(([n, p]) => n === nome && p.p_identificador === opcoes.p_identificador).length > 1) {
+        return { data: { ok: false, msg: 'Presença já registrada' } };
+      }
+      return { data: { ok: true, presenca_id: 'uuid-p1' } };
+    }
     if (nome === 'registrar_presenca_avulso') {
       if (recusarAvulso) return { data: { ok: false, msg: 'Sem permissão na atividade' }, error: null };
       tabelas.presenca.push({ id: 'uuid-avulso', atividade_id: opcoes.p_atividade, usuario_id: null,
@@ -50,6 +58,23 @@ globalThis.supabaseClient = {
   verificar('QR encaminha identificador, método e UUID da atividade', qr.ok &&
     chamadas[0][0] === 'registrar_presenca_inscrito' && chamadas[0][1].p_atividade === 'uuid-a1' &&
     chamadas[0][1].p_identificador === 'FCI-ABCD-1234' && chamadas[0][1].p_metodo === 'qr');
+  verificar('QR só confirma a linha relida pelo ID retornado', qr.presenca?.bancoId === 'uuid-p1');
+  const nfc = await DB.checkinRemoto('A1', ' 04:AA:BB:CC ', 'nfc');
+  const argsNfc = chamadas.at(-1)[1];
+  verificar('NFC envia o serial sem trocar por um código de inscrição', nfc.ok &&
+    argsNfc.p_identificador === '04:AA:BB:CC' && argsNfc.p_metodo === 'nfc' &&
+    argsNfc.p_ignorar_janela === false && !('p_usuario' in argsNfc));
+  const manual = await DB.checkinRemoto('A1', 'RA-TESTE', 'manual', 'U1', { ignorarJanela: true });
+  verificar('manual envia RA e a opção de janela', manual.ok && chamadas.at(-1)[1].p_metodo === 'manual' &&
+    chamadas.at(-1)[1].p_identificador === 'RA-TESTE' && chamadas.at(-1)[1].p_ignorar_janela === true);
+  const antes = DB.state().presencas.length;
+  const duplicada = await DB.checkinRemoto('A1', 'FCI-ABCD-1234', 'qr');
+  const negada = await DB.checkinRemoto('A1', 'OUTRO-USUARIO', 'qr');
+  const offline = await DB.checkinRemoto('A1', 'SEM-REDE', 'qr');
+  verificar('duplicidade não cria presença adicional', !duplicada.ok && /já registrada/.test(duplicada.msg));
+  verificar('recusa de autorização não grava presença local', !negada.ok && negada.msg === 'Sem autorização');
+  verificar('falha de rede não grava presença local', !offline.ok && /Conexão/.test(offline.msg) &&
+    DB.state().presencas.length === antes);
   const presenca = DB.state().presencas[0];
   verificar('presença do Supabase é vinculada aos IDs locais', presenca.atividadeId === 'A1' && presenca.usuarioId === 'U1');
   verificar('validação remota atualiza a presença local',

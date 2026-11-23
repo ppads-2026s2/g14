@@ -179,22 +179,29 @@ Views.admin_checkin = function () {
       const campo = UI.$('#ckId', root);
       const atvId = sel ? sel.value : null;
       const metodo = App.checkinMetodo || 'qr';
-      const executar = (valor) => {
+      let enviando = false;
+      const executar = async (valor) => {
+        if (enviando || !App.usuario || !App.pode('presencas')) return;
+        enviando = true;
         const exc = UI.$('#ckExcecao', root);
-        const r = DB.checkin(atvId, valor, metodo, App.usuario ? App.usuario.id : null,
-          { ignorarJanela: exc && exc.checked, origem: 'operador' });
-        const box = UI.$('#ckResultado');
-        if (r.ok) {
-          box.innerHTML = '<div class="alert ok"><span class="ic">✓</span><div><b>Aceito — ' + E(r.usuario.nome) + '</b>' +
-            '<div>Presença registrada às ' + DB.fmtHora(r.presenca.horario) + ' via ' + metodo.toUpperCase() + '.</div></div></div>';
-          UI.toast('Check-in aceito: ' + r.usuario.nome, 'ok');
-        } else {
-          box.innerHTML = '<div class="alert danger"><span class="ic">✕</span><div>' +
-            '<b>Recusado</b>' +
-            '<div>' + E(r.msg) + '</div>' + (r.usuario ? '<div class="sub">' + E(r.usuario.nome) + '</div>' : '') + '</div></div>';
-          UI.toast('Check-in recusado', 'danger', r.msg);
+        try {
+          const r = await DB.checkinRemoto(atvId, valor, metodo, App.usuario.id,
+            { ignorarJanela: App.usuario.perfil === 'professor' && !!exc?.checked });
+          const box = UI.$('#ckResultado', root);
+          if (!box) return;
+          if (r.ok && r.presenca) {
+            const nome = r.usuario?.nome || 'Participante';
+            box.innerHTML = UI.alerta('ok', 'Aceito — ' + E(nome) + ' às ' + DB.fmtHora(r.presenca.horario));
+            UI.toast('Check-in aceito: ' + nome, 'ok');
+            setTimeout(() => App.render(), 900);
+          } else {
+            const msg = r.ok ? 'O banco aceitou o check-in, mas o registro ainda não está visível. Recarregue a lista.' : r.msg;
+            box.innerHTML = UI.alerta(r.ok ? 'warn' : 'danger', E(msg));
+            UI.toast(r.ok ? 'Confira a lista de presença' : 'Check-in recusado', r.ok ? 'warn' : 'danger', msg);
+          }
+        } finally {
+          enviando = false;
         }
-        setTimeout(() => App.render(), 900);
       };
 
       /* Cadastro de participantes sem inscrição */
