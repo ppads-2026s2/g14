@@ -72,48 +72,33 @@ const UI = (function () {
     });
   }
 
-  /* ---------- QR simulado ---------- */
-  /* Protótipo: gera uma matriz determinística a partir do texto (não é um QR
-     decodificável por leitores reais — a validação no sistema é feita pelo código). */
+  /* ---------- QR Code legível por câmera ---------- */
+  // Mantém a função hash por compatibilidade com outras versões da interface.
   function hash(str) {
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
   }
-  function qrSvg(texto, tamanho, cor) {
-    const N = 25, px = 4, quiet = 2, total = (N + quiet * 2) * px;
-    let seed = hash(texto || 'x');
-    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const grid = Array.from({ length: N }, () => Array(N).fill(0));
-    const finder = (r, c) => {
-      for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) {
-        const y = r + i, x = c + j; if (y < 0 || x < 0 || y >= N || x >= N) continue;
-        const borda = (i === 0 || i === 6 || j === 0 || j === 6);
-        const miolo = (i >= 2 && i <= 4 && j >= 2 && j <= 4);
-        grid[y][x] = (i >= 0 && i <= 6 && j >= 0 && j <= 6 && (borda || miolo)) ? 1 : 0;
-        if (i < 0 || j < 0 || i > 6 || j > 6) grid[y][x] = 0;
-      }
-    };
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) grid[r][c] = rnd() > 0.5 ? 1 : 0;
-    // zonas reservadas dos localizadores
-    const limpar = (r, c) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const y = r + i, x = c + j; if (y < N && x < N && y >= 0 && x >= 0) grid[y][x] = 0; } };
-    limpar(0, 0); limpar(0, N - 8); limpar(N - 8, 0);
-    finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
-    // padrão de alinhamento
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
-      const b = (i === 0 || i === 4 || j === 0 || j === 4) || (i === 2 && j === 2);
-      grid[N - 9 + i][N - 9 + j] = b ? 1 : 0;
-    }
-    // linhas de temporização
-    for (let i = 8; i < N - 8; i++) { grid[6][i] = i % 2 ? 0 : 1; grid[i][6] = i % 2 ? 0 : 1; }
 
-    let rects = '';
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[r][c])
-      rects += '<rect x="' + ((c + quiet) * px) + '" y="' + ((r + quiet) * px) + '" width="' + px + '" height="' + px + '"/>';
-    return '<svg class="qr" viewBox="0 0 ' + total + ' ' + total + '" width="' + (tamanho || 168) + '" height="' + (tamanho || 168) +
-      '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Código ' + esc(texto) + '">' +
-      '<rect width="' + total + '" height="' + total + '" fill="#fff"/>' +
-      '<g fill="' + (cor || '#15171c') + '">' + rects + '</g></svg>';
+  function qrSvg(texto, tamanho) {
+    const codigo = String(texto || '').trim();
+    if (!codigo) return '<span class="txt-sub">Código de check-in indisponível.</span>';
+    // qrcode-generator gera uma matriz ISO QR de verdade; o desenho antigo
+    // era decorativo e não podia ser lido por um scanner.
+    if (typeof qrcode !== 'function') {
+      return '<span class="txt-sub">QR temporariamente indisponível. Código: <b>' + esc(codigo) + '</b></span>';
+    }
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(codigo);
+      qr.make();
+      const px = Math.max(80, Math.min(320, Number(tamanho) || 168));
+      const svg = qr.createSvgTag(4, 4);
+      return svg.replace('<svg ', '<svg class="qr" role="img" aria-label="QR Code do check-in" ' +
+        'style="width:' + px + 'px;height:' + px + 'px;max-width:100%" ');
+    } catch (erro) {
+      return '<span class="txt-sub">Não foi possível gerar QR. Código: <b>' + esc(codigo) + '</b></span>';
+    }
   }
 
   /* ---------- badges de estado ---------- */

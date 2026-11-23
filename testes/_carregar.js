@@ -25,6 +25,7 @@ var ARQUIVOS_DOMINIO = [
 var ARQUIVOS_INTERFACE = [
   'js/ui/ui.js',
   'js/ui/ajudantes.js',
+  'js/ui/leitor-checkin.js',
   'js/views/registro.js',
   'js/views/participante/catalogo.js',
   'js/views/participante/evento.js',

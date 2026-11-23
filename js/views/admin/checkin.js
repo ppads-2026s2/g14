@@ -53,9 +53,16 @@ Views.admin_checkin = function () {
       } else if (metodo === 'qr') {
         h += '<div class="field"><label>Código do QR apresentado</label><input type="text" id="ckId" placeholder="FCI-XXXX-XXXX" class="mono" autocomplete="off"></div>' +
           '<div class="inline" style="margin-bottom:12px"><span class="txt-sub">Simular leitura:</span>' +
-          conf.slice(0, 4).map(i => { const u = DB.usuario(i.usuarioId);
-            return '<button class="btn btn-sm" data-sim="' + i.codigoCheckin + '">' + E(u.nome.split(' ')[0]) + '</button>'; }).join('') +
-          '</div>';
+          conf.slice(0, 4).map(i => {
+            const u = DB.usuario(i.usuarioId);
+            return '<button class="btn btn-sm" data-sim="' + i.codigoCheckin + '">' +
+              E(u.nome.split(' ')[0]) + '</button>';
+          }).join('') +
+          '</div>' +
+          '<button type="button" class="btn btn-block" id="ckAbrirCamera">📷 Ler QR com a câmera</button>' +
+          '<button type="button" class="btn btn-block" id="ckPararCamera" style="display:none;margin-top:8px">Parar câmera</button>' +
+          '<div id="ckCamera" style="display:none;margin-top:12px;width:100%"></div>' +
+          '<div id="ckCameraStatus" class="txt-sub" role="status" aria-live="polite" style="margin-top:8px"></div>';
       } else {
         h += '<div class="field"><label>RA do participante</label><input type="text" id="ckId" placeholder="32210455" class="mono" autocomplete="off"></div>' +
           '<div class="txt-sub" style="margin-bottom:12px">Só quando não houver crachá.</div>';
@@ -195,6 +202,49 @@ Views.admin_checkin = function () {
           UI.toast('Check-in recusado', 'danger', r.msg);
         }
         setTimeout(() => App.render(), 900);
+      };
+
+      /* Leitura do QR Code pela câmera do organizador */
+      const iniciarCam = UI.$('#ckAbrirCamera', root);
+      const pararCam = UI.$('#ckPararCamera', root);
+      const quadroCam = UI.$('#ckCamera', root);
+      const statusCam = UI.$('#ckCameraStatus', root);
+
+      if (iniciarCam) iniciarCam.onclick = async () => {
+        iniciarCam.disabled = true;
+        statusCam.textContent = 'Solicitando acesso à câmera…';
+        quadroCam.style.display = 'block';
+
+        try {
+          await LeitorCheckin.iniciarCamera('ckCamera', codigo => {
+            if (!quadroCam.isConnected) return;
+
+            campo.value = codigo;
+            statusCam.textContent = 'QR reconhecido. Validando inscrição…';
+            executar(codigo);
+          });
+
+          if (pararCam.isConnected) {
+            iniciarCam.style.display = 'none';
+            pararCam.style.display = 'block';
+            statusCam.textContent = 'Aponte a câmera para o QR do participante.';
+          }
+        } catch (erro) {
+          quadroCam.style.display = 'none';
+          statusCam.textContent = erro.message;
+          iniciarCam.disabled = false;
+          UI.toast('Não foi possível iniciar a câmera', 'warn', erro.message);
+        }
+      };
+
+      if (pararCam) pararCam.onclick = async () => {
+        await LeitorCheckin.parar();
+
+        quadroCam.style.display = 'none';
+        pararCam.style.display = 'none';
+        iniciarCam.style.display = 'block';
+        iniciarCam.disabled = false;
+        statusCam.textContent = 'Câmera desativada.';
       };
       
       /* Cadastro de participantes sem inscrição */
