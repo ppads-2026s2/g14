@@ -53,7 +53,8 @@ Views.atividade = function (params) {
         } else if (!acesso.liberado) {
           h += UI.alerta('info', 'Link liberado a partir de <b>' + DB.fmtDataHora(acesso.abre) + '</b>.');
         } else {
-          h += UI.alerta('ok', 'Acesso liberado: <a href="' + E(a.link) + '" target="_blank" rel="noopener">' + E(a.link) + '</a>');
+          h += UI.alerta('ok', 'Acesso liberado: ' + (DB.linkWeb(a.link)
+            ? '<a href="' + E(a.link) + '" target="_blank" rel="noopener">' + E(a.link) + '</a>' : E(a.link)));
         }
       }
       if (a.modalidade !== 'digital' && loc) h += '<div class="divider"></div>' + mapaCampus(loc);

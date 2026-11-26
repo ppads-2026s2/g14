@@ -41,7 +41,13 @@
       .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  /* Link de acesso: o campo aceita endereço web ou o nome da plataforma ("Teams").
+     Só endereço http(s) vira link clicável; esquemas que executam código não são aceitos. */
+  const linkWeb = url => /^https?:\/\//i.test(String(url === null || url === undefined ? '' : url).trim());
+  const linkPerigoso = url => /^\s*(javascript|data|vbscript|file)\s*:/i.test(String(url === null || url === undefined ? '' : url));
+
   Object.assign(DB, {
+    linkWeb, linkPerigoso,
     uid, iso, clone, codigoCheckin, codigoCertificado, uidCracha, textoChave
   });
 })(DB);

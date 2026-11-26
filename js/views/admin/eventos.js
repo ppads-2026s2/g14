@@ -59,7 +59,7 @@ Views.admin_eventos = function () {
               '<td class="nowrap" style="text-align:right">' +
                 (App.pode('inscricoes') ? '<a class="btn btn-sm" href="#/admin/inscricoes/' + a.id + '">Gerenciar</a> ' : '') +
                 (App.pode('gerenciarEvento') ? '<button class="btn btn-sm" data-edatv="' + a.id + '">Editar</button> ' : '') +
-                '<button class="btn btn-sm btn-ghost" data-menu="' + a.id + '">⋯</button>' +
+                '<button class="btn btn-sm btn-ghost" data-menu="' + a.id + '" aria-label="Mais ações da atividade" title="Mais ações">⋯</button>' +
               '</td></tr>';
           });
           h += '</tbody></table></div>';

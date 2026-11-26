@@ -113,7 +113,16 @@
     state().evidencias = state().evidencias.filter(e => e.id !== id); save();
   }
 
-  Object.assign(DB, {
+  /* Leitura de materiais: quem responde de verdade é infra/evidencias-remoto.js, que
+     substitui estas funções ao carregar. Até lá (e nos testes, que não carregam a
+     integração) as telas veem "nada carregado" em vez de quebrar. */
+  const semMateriais = {
+    materiaisCarregados: () => false, materiaisDesatualizados: () => false,
+    todosMateriais: () => [], materiaisDoEvento: () => [], materiaisDaAtividade: () => [],
+    materialPorId: () => null
+  };
+
+  Object.assign(DB, semMateriais, {
     salvarEvidencia, removerEvidencia,
     EXTENSOES_MATERIAL: EXTENSOES, LIMITE_MATERIAL: LIMITE_ABSOLUTO,
     extensaoArquivo: extensao, fmtTamanho, formatosAceitos, acceptMaterial,

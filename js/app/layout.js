@@ -48,8 +48,10 @@ function layout(conteudo, v) {
         '<div><div class="nm">' + UI.esc(u.nome) + '</div><div class="rl">' + UI.esc(perfilRotulo) + '</div></div></div>' +
         '<button id="btnSair">Trocar de perfil</button></div>' +
     '</aside>' +
+    '<div class="menu-fundo no-print"></div>' +
     '<div class="main">' +
       '<header class="topbar no-print">' +
+        '<button class="menu-toggle" id="btnMenu" type="button" aria-label="Abrir o menu" aria-expanded="false">☰</button>' +
         '<div><div class="crumb">' + UI.esc(v.crumb || '') + '</div><h1>' + UI.esc(v.titulo || '') + '</h1></div>' +
         '<div class="actions">' +
           '<button class="relogio ' + (simulado ? 'simulado' : '') + '" id="btnRelogio" title="Simular outro horário">' +
@@ -68,7 +70,19 @@ function layout(conteudo, v) {
 function ligarNavegacao(raiz) {
   raiz.querySelectorAll('[data-ir]').forEach(el => {
     el.onclick = (e) => { if (e.target.closest('a,button')) return; App.ir(el.dataset.ir); };
+    /* o cartão inteiro é clicável: precisa ser alcançável e acionável pelo teclado também */
+    if (!el.hasAttribute('tabindex')) { el.tabIndex = 0; el.setAttribute('role', 'link'); }
+    el.onkeydown = (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); App.ir(el.dataset.ir); } };
   });
+  const menu = document.getElementById('btnMenu');
+  const app = raiz.querySelector('.app');
+  if (menu && app) {
+    const alternar = aberto => { app.classList.toggle('menu-aberto', aberto); menu.setAttribute('aria-expanded', aberto ? 'true' : 'false'); };
+    menu.onclick = () => alternar(!app.classList.contains('menu-aberto'));
+    const fundo = raiz.querySelector('.menu-fundo');
+    if (fundo) fundo.onclick = () => alternar(false);
+  }
+  UI.acessibilizar(raiz);
   const sair = document.getElementById('btnSair');
   if (sair) sair.onclick = () => App.sair();
   const rel = document.getElementById('btnRelogio');

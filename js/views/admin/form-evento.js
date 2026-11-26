@@ -213,7 +213,8 @@ function formAtividade(a, pre) {
         const dd = coletar();
         const probs = DB.validarAgendamento({
           localId: dd.localId, inicio: dd.inicio, fim: dd.fim, vagas: dd.vagas,
-          modalidade: dd.modalidade, link: dd.link, ignorarAtividadeId: novo ? null : a.id
+          modalidade: dd.modalidade, link: dd.link, ignorarAtividadeId: novo ? null : a.id,
+          cargaHoraria: g('#aCh').value   // o valor digitado: vazio continua valendo o padrão de 1h
         });
         /* avisos só aparecem quando não há impedimento: primeiro o que bloqueia, depois o que pede confirmação */
         const avisos = probs.length ? [] : DB.avisosAgendamento({
@@ -269,6 +270,13 @@ function formAtividade(a, pre) {
           const r = DB.salvarAtividade(Object.assign(dd, { id: idSalvo }));
           idSalvo = r.atividade.id;
           if (!(await UI.persistirSupabase())) return;
+          /* a fila promovida pelo aumento de vagas também precisa ser gravada no banco */
+          const nomesPromovidos = r.promovidos.map(x => DB.usuario(x.usuarioId).nome).join(', ');
+          let promocao = { ok: true, falhas: [] };
+          if (r.promovidos.length && DB.confirmarPromocoesRemotas) {
+            try { promocao = await DB.confirmarPromocoesRemotas(r.promovidos); }
+            catch (e) { promocao = { ok: false, falhas: [e && e.message || String(e)] }; }
+          }
           UI.fecharModal();
           /* marca agenda para re-sincronizar na próxima abertura */
           App._agendaSincronizando = false;
@@ -276,9 +284,11 @@ function formAtividade(a, pre) {
             UI.toast('Atividade remarcada — ' + r.notificados + ' pessoa(s) avisada(s).', 'warn',
               'Mudou: ' + r.mudancas.join('; ') + '. Aguardando reconfirmação.');
           else UI.toast('Atividade salva.', 'ok');
-          if (r.promovidos.length)
+          if (r.promovidos.length && !promocao.ok)
+            setTimeout(() => UI.toast('A fila de espera não pôde ser promovida no banco.', 'danger', promocao.falhas[0]), 700);
+          else if (r.promovidos.length)
             setTimeout(() => UI.toast(r.promovidos.length + ' pessoa(s) promovida(s) da fila de espera.', 'ok',
-              r.promovidos.map(x => DB.usuario(x.usuarioId).nome).join(', ')), 700);
+              nomesPromovidos), 700);
           App.render();
         };
 
