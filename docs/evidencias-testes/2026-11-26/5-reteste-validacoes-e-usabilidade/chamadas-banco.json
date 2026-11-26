@@ -1,0 +1,3355 @@
+[
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "ninguem@mackenzie.br",
+   "senha": "***"
+  },
+  "erro": "Invalid login credentials"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "isadora.castelo@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": "Invalid login credentials"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "' or 1=1 --<script>window.__xss=1</script>",
+   "senha": "***"
+  },
+  "erro": "Invalid login credentials"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "isadora.castelo@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 5
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 5
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "cassia.moreira@mackenzie.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 47
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 5
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 9
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 101
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "renato.vieira@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 5
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signUp",
+   "email": "fulano.e2e@gmail.com",
+   "senha": "***",
+   "dados": {
+    "nome": "Aluno Teste E2E",
+    "ra": "32299002"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signUp",
+   "email": "aluno.e2e@mackenzista.br",
+   "senha": "***",
+   "dados": {
+    "nome": "Aluno Teste E2E",
+    "ra": "32299001"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signUp",
+   "email": "aluno.e2e@mackenzista.br",
+   "senha": "***",
+   "dados": {
+    "nome": "Aluno Teste E2E",
+    "ra": "32299003"
+   }
+  },
+  "erro": "User already registered"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signUp",
+   "email": "outro.e2e@mackenzista.br",
+   "senha": "***",
+   "dados": {
+    "nome": "Aluno Teste E2E",
+    "ra": "32210455"
+   }
+  },
+  "erro": "Database error saving new user"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signUp",
+   "email": "xss.e2e@mackenzista.br",
+   "senha": "***",
+   "dados": {
+    "nome": "<img src=x onerror=\"window.__xss=2\">Malicioso",
+    "ra": "32299004"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "xss.e2e@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 5
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "aluno.e2e@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 5
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "cassia.moreira@mackenzie.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 50
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 5
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 9
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 101
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "titulo": "Semana E2E de Testes",
+    "descricao": "",
+    "data_inicio": "2026-12-14T03:00:00.000Z",
+    "data_fim": "2026-12-19T02:59:59.999Z",
+    "responsavel_id": "07d128ed-6994-4898-b3f5-a49f16bb4c7a",
+    "sigla": "E2E",
+    "modalidade": "presencial",
+    "status": "rascunho",
+    "publico": "Alunos da FCI",
+    "cor": "#a8141f",
+    "voluntariado_habilitado": true,
+    "legacy_id": "E-5113C80F6838"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "evento_id": "0fa65266-e133-4fba-a210-c7fddf9ed62f",
+    "usuario_id": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 50
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 6
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 10
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 101
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "update",
+   "filtros": [
+    {
+     "c": "id",
+     "o": "eq",
+     "v": "0fa65266-e133-4fba-a210-c7fddf9ed62f"
+    },
+    {
+     "c": "cor",
+     "o": "eq",
+     "v": "#a8141f"
+    },
+    {
+     "c": "sigla",
+     "o": "eq",
+     "v": "E2E"
+    },
+    {
+     "c": "status",
+     "o": "eq",
+     "v": "rascunho"
+    },
+    {
+     "c": "titulo",
+     "o": "eq",
+     "v": "Semana E2E de Testes"
+    },
+    {
+     "c": "publico",
+     "o": "eq",
+     "v": "Alunos da FCI"
+    },
+    {
+     "c": "data_fim",
+     "o": "eq",
+     "v": "2026-12-19T02:59:59.999+00:00"
+    },
+    {
+     "c": "descricao",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "legacy_id",
+     "o": "eq",
+     "v": "E-5113C80F6838"
+    },
+    {
+     "c": "modalidade",
+     "o": "eq",
+     "v": "presencial"
+    },
+    {
+     "c": "data_inicio",
+     "o": "eq",
+     "v": "2026-12-14T03:00:00+00:00"
+    },
+    {
+     "c": "responsavel_id",
+     "o": "eq",
+     "v": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+    },
+    {
+     "c": "voluntariado_habilitado",
+     "o": "eq",
+     "v": true
+    }
+   ],
+   "dados": {
+    "titulo": "Semana E2E de Testes (editado)",
+    "data_fim": "2026-12-20T02:59:59.999Z"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "titulo": "<img src=x onerror=\"window.__xss=3\">Evento com nome muito comprido Evento com nome muito comprido Evento com nome muito comprido Evento com nome muito comprido Evento com nome muito comprido Evento com nome muito comprido Evento com nome muito comprido Evento com nome muito comprido Evento com nome muito comprido",
+    "descricao": "",
+    "data_inicio": "2026-12-21T03:00:00.000Z",
+    "data_fim": "2026-12-23T02:59:59.999Z",
+    "responsavel_id": "07d128ed-6994-4898-b3f5-a49f16bb4c7a",
+    "sigla": "XSS",
+    "modalidade": "presencial",
+    "status": "rascunho",
+    "publico": "Alunos da FCI",
+    "cor": "#a8141f",
+    "voluntariado_habilitado": true,
+    "legacy_id": "E-83487A4483FB"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "evento_id": "01be82e9-c66c-4f70-b5ff-ae484b711ad4",
+    "usuario_id": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "evento_id": "0fa65266-e133-4fba-a210-c7fddf9ed62f",
+    "local_id": "ae7858ef-c0de-4325-8899-5f5603d5cd63",
+    "titulo": "Inválida A10",
+    "descricao": "",
+    "data_inicio": "2026-12-15T22:00:00.000Z",
+    "data_fim": "2026-12-16T00:00:00.000Z",
+    "categoria": "oficina",
+    "modalidade": "presencial",
+    "link": "",
+    "vagas": 2,
+    "carga_horaria": 1,
+    "fila_habilitada": true,
+    "permite_cancelamento": true,
+    "status": "aberta",
+    "liberar_link_min": 60,
+    "convidados": "",
+    "exige_presenca_para_certificado": true,
+    "legacy_id": "A-016B97B06DEB"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 50
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 13
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 11
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 101
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "evento_id": "0fa65266-e133-4fba-a210-c7fddf9ed62f",
+    "local_id": "ae7858ef-c0de-4325-8899-5f5603d5cd63",
+    "titulo": "Oficina E2E A",
+    "descricao": "",
+    "data_inicio": "2026-12-15T22:00:00.000Z",
+    "data_fim": "2026-12-16T00:00:00.000Z",
+    "categoria": "oficina",
+    "modalidade": "presencial",
+    "link": "",
+    "vagas": 2,
+    "carga_horaria": 2,
+    "fila_habilitada": true,
+    "permite_cancelamento": true,
+    "status": "aberta",
+    "liberar_link_min": 60,
+    "convidados": "",
+    "exige_presenca_para_certificado": true,
+    "legacy_id": "A-2B352666D731"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "evento_id": "0fa65266-e133-4fba-a210-c7fddf9ed62f",
+    "local_id": "91263332-837e-46da-98d6-4a53e262187d",
+    "titulo": "Oficina E2E B",
+    "descricao": "",
+    "data_inicio": "2026-12-15T23:00:00.000Z",
+    "data_fim": "2026-12-16T01:00:00.000Z",
+    "categoria": "oficina",
+    "modalidade": "presencial",
+    "link": "",
+    "vagas": 10,
+    "carga_horaria": 2,
+    "fila_habilitada": true,
+    "permite_cancelamento": true,
+    "status": "aberta",
+    "liberar_link_min": 60,
+    "convidados": "",
+    "exige_presenca_para_certificado": true,
+    "legacy_id": "A-B0BC745D12B0"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 50
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 11
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 101
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "isadora.castelo@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "listar_evidencias",
+   "args": {
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "ebc309ad-0bb4-48e3-8624-45192b0c8883",
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195",
+    "p_agora": "2026-11-26T14:00:54.569Z",
+    "p_ator": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "ebc309ad-0bb4-48e3-8624-45192b0c8883",
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195",
+    "p_agora": "2026-11-26T14:00:55.624Z",
+    "p_ator": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "428171c5-b1c0-4ebb-aa38-91938ba696fe",
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195",
+    "p_agora": "2026-11-26T14:00:56.194Z",
+    "p_ator": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "428171c5-b1c0-4ebb-aa38-91938ba696fe"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "lucas.prado@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 9
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "listar_evidencias",
+   "args": {
+    "p_usuario": "1a0dcbd9-1eb0-4e86-9145-ab9bf0f4b3f1"
+   }
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "ebc309ad-0bb4-48e3-8624-45192b0c8883",
+    "p_usuario": "1a0dcbd9-1eb0-4e86-9145-ab9bf0f4b3f1",
+    "p_agora": "2026-11-26T14:00:59.911Z",
+    "p_ator": "1a0dcbd9-1eb0-4e86-9145-ab9bf0f4b3f1"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "marina.okamoto@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 6
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "listar_evidencias",
+   "args": {
+    "p_usuario": "b54e39d0-2493-425a-af59-4cb4848184ea"
+   }
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "ebc309ad-0bb4-48e3-8624-45192b0c8883",
+    "p_usuario": "b54e39d0-2493-425a-af59-4cb4848184ea",
+    "p_agora": "2026-11-26T14:01:03.553Z",
+    "p_ator": "b54e39d0-2493-425a-af59-4cb4848184ea"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "isadora.castelo@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 9
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "listar_evidencias",
+   "args": {
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "cancelar_inscricao",
+   "args": {
+    "p_inscricao": "91a2a8e8-8722-4277-bde3-9ae4fca8ccae",
+    "p_origem": "participante",
+    "p_ator": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "ebc309ad-0bb4-48e3-8624-45192b0c8883",
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195",
+    "p_agora": "2026-11-26T14:01:09.383Z",
+    "p_ator": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 2
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "cassia.moreira@mackenzie.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 50
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 8
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 11
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 105
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "listar_evidencias",
+   "args": {
+    "p_usuario": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "update",
+   "filtros": [
+    {
+     "c": "id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    },
+    {
+     "c": "link",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "vagas",
+     "o": "eq",
+     "v": 2
+    },
+    {
+     "c": "status",
+     "o": "eq",
+     "v": "aberta"
+    },
+    {
+     "c": "titulo",
+     "o": "eq",
+     "v": "Oficina E2E A"
+    },
+    {
+     "c": "data_fim",
+     "o": "eq",
+     "v": "2026-12-16T00:00:00+00:00"
+    },
+    {
+     "c": "local_id",
+     "o": "eq",
+     "v": "ae7858ef-c0de-4325-8899-5f5603d5cd63"
+    },
+    {
+     "c": "categoria",
+     "o": "eq",
+     "v": "oficina"
+    },
+    {
+     "c": "descricao",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "evento_id",
+     "o": "eq",
+     "v": "0fa65266-e133-4fba-a210-c7fddf9ed62f"
+    },
+    {
+     "c": "legacy_id",
+     "o": "eq",
+     "v": "A-2B352666D731"
+    },
+    {
+     "c": "convidados",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "modalidade",
+     "o": "eq",
+     "v": "presencial"
+    },
+    {
+     "c": "data_inicio",
+     "o": "eq",
+     "v": "2026-12-15T22:00:00+00:00"
+    },
+    {
+     "c": "carga_horaria",
+     "o": "eq",
+     "v": 2
+    },
+    {
+     "c": "fila_habilitada",
+     "o": "eq",
+     "v": true
+    },
+    {
+     "c": "liberar_link_min",
+     "o": "eq",
+     "v": 60
+    },
+    {
+     "c": "permite_cancelamento",
+     "o": "eq",
+     "v": true
+    },
+    {
+     "c": "exige_presenca_para_certificado",
+     "o": "eq",
+     "v": true
+    }
+   ],
+   "dados": {
+    "data_inicio": "2026-12-16T22:00:00.000Z",
+    "data_fim": "2026-12-17T00:00:00.000Z"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "marcar_reconfirmacao",
+   "args": {
+    "p_inscricoes": [
+     "666fca30-32df-41d9-8a48-efa9468acfe3"
+    ],
+    "p_ator": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "marcar_reconfirmacao",
+   "args": {
+    "p_inscricoes": [
+     "9ee018bf-37ae-472f-9318-3e62053a172d"
+    ],
+    "p_ator": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "marcar_reconfirmacao",
+   "args": {
+    "p_inscricoes": [
+     "cba00ecb-4d3c-4764-aa84-b30acec998b7"
+    ],
+    "p_ator": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "update",
+   "filtros": [
+    {
+     "c": "id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    },
+    {
+     "c": "link",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "vagas",
+     "o": "eq",
+     "v": 2
+    },
+    {
+     "c": "status",
+     "o": "eq",
+     "v": "aberta"
+    },
+    {
+     "c": "titulo",
+     "o": "eq",
+     "v": "Oficina E2E A"
+    },
+    {
+     "c": "data_fim",
+     "o": "eq",
+     "v": "2026-12-17T00:00:00+00:00"
+    },
+    {
+     "c": "local_id",
+     "o": "eq",
+     "v": "ae7858ef-c0de-4325-8899-5f5603d5cd63"
+    },
+    {
+     "c": "categoria",
+     "o": "eq",
+     "v": "oficina"
+    },
+    {
+     "c": "descricao",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "evento_id",
+     "o": "eq",
+     "v": "0fa65266-e133-4fba-a210-c7fddf9ed62f"
+    },
+    {
+     "c": "legacy_id",
+     "o": "eq",
+     "v": "A-2B352666D731"
+    },
+    {
+     "c": "convidados",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "modalidade",
+     "o": "eq",
+     "v": "presencial"
+    },
+    {
+     "c": "data_inicio",
+     "o": "eq",
+     "v": "2026-12-16T22:00:00+00:00"
+    },
+    {
+     "c": "carga_horaria",
+     "o": "eq",
+     "v": 2
+    },
+    {
+     "c": "fila_habilitada",
+     "o": "eq",
+     "v": true
+    },
+    {
+     "c": "liberar_link_min",
+     "o": "eq",
+     "v": 60
+    },
+    {
+     "c": "permite_cancelamento",
+     "o": "eq",
+     "v": true
+    },
+    {
+     "c": "exige_presenca_para_certificado",
+     "o": "eq",
+     "v": true
+    }
+   ],
+   "dados": {
+    "vagas": 3
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "promover_inscricao",
+   "args": {
+    "p_inscricao": "cba00ecb-4d3c-4764-aa84-b30acec998b7",
+    "p_ator": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": [
+    {
+     "c": "atividade_id",
+     "o": "eq",
+     "v": "ebc309ad-0bb4-48e3-8624-45192b0c8883"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 4
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "update",
+   "filtros": [
+    {
+     "c": "id",
+     "o": "eq",
+     "v": "428171c5-b1c0-4ebb-aa38-91938ba696fe"
+    },
+    {
+     "c": "link",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "vagas",
+     "o": "eq",
+     "v": 10
+    },
+    {
+     "c": "status",
+     "o": "eq",
+     "v": "aberta"
+    },
+    {
+     "c": "titulo",
+     "o": "eq",
+     "v": "Oficina E2E B"
+    },
+    {
+     "c": "data_fim",
+     "o": "eq",
+     "v": "2026-12-16T01:00:00+00:00"
+    },
+    {
+     "c": "local_id",
+     "o": "eq",
+     "v": "91263332-837e-46da-98d6-4a53e262187d"
+    },
+    {
+     "c": "categoria",
+     "o": "eq",
+     "v": "oficina"
+    },
+    {
+     "c": "descricao",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "evento_id",
+     "o": "eq",
+     "v": "0fa65266-e133-4fba-a210-c7fddf9ed62f"
+    },
+    {
+     "c": "legacy_id",
+     "o": "eq",
+     "v": "A-B0BC745D12B0"
+    },
+    {
+     "c": "convidados",
+     "o": "eq",
+     "v": ""
+    },
+    {
+     "c": "modalidade",
+     "o": "eq",
+     "v": "presencial"
+    },
+    {
+     "c": "data_inicio",
+     "o": "eq",
+     "v": "2026-12-15T23:00:00+00:00"
+    },
+    {
+     "c": "carga_horaria",
+     "o": "eq",
+     "v": 2
+    },
+    {
+     "c": "fila_habilitada",
+     "o": "eq",
+     "v": true
+    },
+    {
+     "c": "liberar_link_min",
+     "o": "eq",
+     "v": 60
+    },
+    {
+     "c": "permite_cancelamento",
+     "o": "eq",
+     "v": true
+    },
+    {
+     "c": "exige_presenca_para_certificado",
+     "o": "eq",
+     "v": true
+    }
+   ],
+   "dados": {
+    "status": "cancelada"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "insert",
+   "filtros": [],
+   "dados": {
+    "nome": "Sala E2E 410",
+    "capacidade": 45,
+    "recursos": "—",
+    "ativo": true,
+    "tipo": "fisico",
+    "predio": "Prédio 31",
+    "edificio": null,
+    "sala": "Térreo",
+    "legacy_id": "L-4847B7412013"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": "permission denied for table usuario"
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": "permission denied for table inscricao"
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 10
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "update",
+   "dados": {
+    "titulo": "INVADIDO"
+   },
+   "filtros": [
+    {
+     "c": "legacy_id",
+     "o": "eq",
+     "v": "E2"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "delete",
+   "filtros": [
+    {
+     "c": "legacy_id",
+     "o": "eq",
+     "v": "A13"
+    }
+   ]
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "insert",
+   "dados": {
+    "atividade_id": "428171c5-b1c0-4ebb-aa38-91938ba696fe",
+    "usuario_id": "d86e0fb1-8393-47ae-a0e5-83424408e195",
+    "status": "confirmada",
+    "codigo_checkin": "FCI-HACK-0001"
+   }
+  },
+  "erro": "permission denied for table inscricao"
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "670f58bc-1ac5-4a6a-93b4-291edb91108b",
+    "p_usuario": "1a0dcbd9-1eb0-4e86-9145-ab9bf0f4b3f1",
+    "p_agora": "2026-08-24T12:00:00Z",
+    "p_ator": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "670f58bc-1ac5-4a6a-93b4-291edb91108b",
+    "p_usuario": "1a0dcbd9-1eb0-4e86-9145-ab9bf0f4b3f1",
+    "p_agora": "2026-08-24T12:00:00Z",
+    "p_ator": "07d128ed-6994-4898-b3f5-a49f16bb4c7a"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "inscrever",
+   "args": {
+    "p_atividade": "670f58bc-1ac5-4a6a-93b4-291edb91108b",
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195",
+    "p_agora": "2026-08-24T12:00:00Z"
+   }
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "dados": {
+    "evento_id": "780e8f85-bcbc-438e-a585-ac0a3786d69f",
+    "local_id": "ae7858ef-c0de-4325-8899-5f5603d5cd63",
+    "titulo": "Invertida direto",
+    "data_inicio": "2026-12-20T21:00:00Z",
+    "data_fim": "2026-12-20T19:00:00Z"
+   }
+  },
+  "erro": "new row for relation \"atividade\" violates check constraint \"chk_atividade_periodo\""
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "dados": {
+    "evento_id": "780e8f85-bcbc-438e-a585-ac0a3786d69f",
+    "local_id": "ae7858ef-c0de-4325-8899-5f5603d5cd63",
+    "data_inicio": "2026-12-20T19:00:00Z",
+    "data_fim": "2026-12-20T21:00:00Z",
+    "status": "aberta",
+    "titulo": "Vagas negativas direto",
+    "vagas": -5
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "dados": {
+    "evento_id": "780e8f85-bcbc-438e-a585-ac0a3786d69f",
+    "local_id": "ae7858ef-c0de-4325-8899-5f5603d5cd63",
+    "data_inicio": "2026-12-20T19:00:00Z",
+    "data_fim": "2026-12-20T21:00:00Z",
+    "status": "aberta",
+    "titulo": "Vagas demais direto",
+    "vagas": 5000
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "dados": {
+    "evento_id": "780e8f85-bcbc-438e-a585-ac0a3786d69f",
+    "local_id": "ae7858ef-c0de-4325-8899-5f5603d5cd63",
+    "data_inicio": "2026-12-22T19:00:00Z",
+    "data_fim": "2026-12-22T21:00:00Z",
+    "status": "aberta",
+    "titulo": "Sobreposta 1 direto"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "insert",
+   "dados": {
+    "evento_id": "780e8f85-bcbc-438e-a585-ac0a3786d69f",
+    "local_id": "ae7858ef-c0de-4325-8899-5f5603d5cd63",
+    "data_inicio": "2026-12-22T19:00:00Z",
+    "data_fim": "2026-12-22T21:00:00Z",
+    "status": "aberta",
+    "titulo": "Sobreposta 2 direto"
+   }
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "insert",
+   "dados": {
+    "titulo": "Evento da organizadora direto",
+    "data_inicio": "2026-12-20T03:00:00Z",
+    "data_fim": "2026-12-21T03:00:00Z",
+    "responsavel_id": "60095d48-f439-41a6-baeb-e7b344d4f710",
+    "status": "publicado"
+   }
+  },
+  "erro": "new row violates row-level security policy for table \"evento\""
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "isadora.castelo@mackenzista.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 9
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 10
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "rpc",
+   "fn": "listar_evidencias",
+   "args": {
+    "p_usuario": "d86e0fb1-8393-47ae-a0e5-83424408e195"
+   }
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signOut"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": "Auth session missing!"
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "signIn",
+   "email": "cassia.moreira@mackenzie.br",
+   "senha": "***"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "usuario",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 50
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 9
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "bloqueio_local",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 1
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 7
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "atividade",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 15
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "evento_organizador",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 11
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "inscricao",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 105
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ },
+ {
+  "pedido": {
+   "tipo": "tabela",
+   "tabela": "presenca",
+   "op": "select",
+   "filtros": []
+  },
+  "erro": null,
+  "linhas": 0
+ },
+ {
+  "pedido": {
+   "tipo": "auth",
+   "op": "getUser"
+  },
+  "erro": null
+ }
+]

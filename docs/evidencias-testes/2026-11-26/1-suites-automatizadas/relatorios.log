@@ -1,0 +1,114 @@
+
+== Filtros por evento, atividade, tipo e período ==
+  ✓ sem filtro traz todas as atividades
+  ✓ filtrar por evento traz só as atividades dele
+  ✓ filtrar por atividade traz uma só
+  ✓ evento inexistente não traz nada
+  ✓ filtrar por tipo respeita a categoria
+  ✓ período sem atividades devolve vazio
+  ✓ período limita pelo início da atividade
+  ✓ filtros se combinam (evento + tipo)
+  ✓ atividade de outro evento zera o recorte
+
+== Relatório de inscrições ==
+  ✓ uma linha por atividade
+  ✓ totais batem com os indicadores do painel
+  ✓ oficina lotada: 40 de 40 vagas, ocupação 100%
+  ✓ oficina lotada mostra as 2 pessoas da fila
+  ✓ atividade sem limite de vagas não tem ocupação
+  ✓ cancelamento aparece na atividade certa
+  ✓ recorte por evento soma só as atividades dele
+  ✓ lista nominal tem uma linha por inscrição
+  ✓ lista nominal traz nome e RA
+  ✓ filtrar por situação na lista
+  ✓ lista soma o mesmo que o resumo (sem canceladas/fila)
+  ✓ busca por nome ignora acento e caixa
+  ✓ busca por RA
+  ✓ busca sem resultado devolve lista vazia
+
+== Relatório de presenças ==
+  ✓ total de presenças bate com o estado
+  ✓ validadas + a validar = total
+  ✓ soma por método = total
+  ✓ recorte por evento: só E1 tem presenças
+  ✓ lista traz nome e RA do aluno
+  ✓ filtro por método
+  ✓ filtro por situação: a base não tem pendentes
+  ✓ presenças vêm da mais recente para a mais antiga
+
+== Participação — inscritos × presentes ==
+  ✓ A1: 11 inscritos, 10 presentes, 1 falta, 91%
+  ✓ A1: certificados emitidos batem com os presentes
+  ✓ atividade sem inscritos não tem percentual
+  ✓ comparecimento fica sempre entre 0 e 100
+  ✓ inscritos presentes nunca passam dos inscritos
+  ✓ um grupo por evento com atividade no recorte
+  ✓ soma por evento = soma por atividade (inscritos e presenças)
+  ✓ E1: 3 atividades, 27 inscritos, 23 presenças, 11 pessoas diferentes
+  ✓ E1: comparecimento de 85%
+  ✓ consolidado do evento confere com a participação
+  ✓ consolidado geral confere com o painel gerencial
+  ✓ antes do evento as faltas não contam (ainda não aconteceu)
+  ✓ depois do evento as faltas passam a contar
+
+== Casos especiais: avulso, EaD e presença a validar ==
+  ✓ presença avulsa e EaD entram no total de presentes
+  ✓ só inscritos entram em "inscritos presentes" (o avulso fica de fora)
+  ✓ presença sem validação entra no relatório como a validar
+  ✓ fora da janela é contada
+  ✓ avulso aparece na lista com nome e RA próprios
+  ✓ busca encontra o avulso pelo RA
+  ✓ participante único: avulso conta como uma pessoa
+
+== Conferência dos dados ==
+  ✓ a base de demonstração não tem divergências
+  ✓ detecta presença duplicada
+  ✓ detecta presença sem inscrição ativa (aviso)
+  ✓ presença EaD sem inscrição é normal e não gera aviso
+  ✓ detecta presença de usuário que não existe
+  ✓ detecta mais confirmados que vagas
+  ✓ o recorte por evento limita a conferência
+  ✓ detecta fila fora de sequência
+  ✓ detecta certificado sem presença validada
+  ✓ erros vêm antes dos avisos
+
+== Exportação CSV ==
+  ✓ texto comum passa como está
+  ✓ valores vazios viram texto vazio
+  ✓ neutraliza fórmula "=1+1"
+  ✓ neutraliza fórmula "+55 11"
+  ✓ neutraliza fórmula "-2"
+  ✓ neutraliza fórmula "@SOMA(A1)"
+  ✓ CSV de inscrições: cabeçalho + 27 linhas
+  ✓ CSV de presenças: cabeçalho + 23 linhas
+  ✓ CSV de participação: cabeçalho + 3 linhas
+  ✓ todas as linhas têm o mesmo número de colunas
+  ✓ nome malicioso sai neutralizado no CSV de presenças
+
+== Telas — abas e filtros ==
+  ✓ aba inscricoes renderiza sem "undefined" nem "NaN"
+  ✓ aba presencas renderiza sem "undefined" nem "NaN"
+  ✓ aba participacao renderiza sem "undefined" nem "NaN"
+  ✓ aba conferencia renderiza sem "undefined" nem "NaN"
+  ✓ menu de abas traz as quatro novas e mantém as antigas
+  ✓ filtro por evento está em todas as abas novas
+  ✓ inscrições: tabela por atividade e lista nominal
+  ✓ presenças: tabela nominal, filtros e CSV
+  ✓ participação: consolidado por evento e por atividade
+  ✓ cartões de resumo aparecem com o comparecimento do evento
+  ✓ conferência: base limpa mostra "Tudo confere"
+  ✓ conferência: divergência aparece com link para a atividade
+  ✓ período sem atividades mostra mensagem clara
+  ✓ busca sem resultado mostra mensagem clara
+  ✓ atividade de outro evento é descartada do filtro
+  ✓ nome com HTML é escapado na tela
+  ✓ montar() liga os controles sem erro
+
+== Somente leitura e permissão ==
+  ✓ gerar relatórios não altera nenhum dado
+  ✓ relatórios continuam restritos ao Administrador/Gestor
+  ✓ organizador não tem a rota
+  ✓ aluno não tem a rota
+
+---------------------------------------
+93 aprovados, 0 falhas

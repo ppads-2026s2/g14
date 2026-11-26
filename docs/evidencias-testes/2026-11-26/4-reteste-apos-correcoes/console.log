@@ -1,0 +1,1 @@
+[error] Falha ao gravar alterações no Supabase: Error: Não foi possível salvar em atividade. invalid input syntax for type integer: "2.5" @ core/estado.js?v=20261126b

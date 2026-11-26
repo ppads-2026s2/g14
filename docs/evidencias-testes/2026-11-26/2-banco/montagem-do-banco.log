@@ -1,0 +1,31 @@
+# Banco montado do zero só com o repositório (node testes/e2e/banco.mjs --mostrar) — 26/11/2026 10:02
+✓ plataforma simulada (auth, storage, papéis)
+✓ tabelas-supabase.md: usuario
+✓ tabelas-supabase.md: local
+✓ tabelas-supabase.md: evento
+✓ tabelas-supabase.md: bloqueio_local
+✓ tabelas-supabase.md: atividade
+✓ tabelas-supabase.md: evento_organizador
+✓ complemento: colunas que o repo não cria
+✓ migration 20260928_sync_existing_entities.sql
+✓ migration 20260929_align_user_profiles.sql
+✓ migration 20261025_inscricoes.sql
+✓ migration 20261026_inscricoes_permissoes_conflito.sql
+✓ migration 20261101_evidencias_storage.sql
+✓ migration 20261122195000_bloquear_leitura_anon_sensivel.sql
+✗ migration 20261122201000_autorizar_presenca_avulsa.sql
+    → function "public.registrar_presenca_avulso(uuid,text,text,text,boolean)" does not exist
+✓ migration 20261122_politicas_escrita.sql
+✗ migration 20261123001500_restringir_leitura_presenca_por_evento.sql
+    → PPADS: revise as políticas SELECT/ALL de public.presenca antes de aplicar.
+✗ migration 20261123004500_autorizar_rpcs_presenca_por_evento.sql
+    → PPADS: revise assinatura, overloads e proprietário da RPC registrar_presenca_inscrito.
+✓ migration 20261123013000_restringir_dados_administrativos.sql
+✓ migration 20261123020000_versionar_cadastro_aluno_auth.sql
+✓ seed seed_base.sql
+✓ seed seed_inscricoes.sql
+usuario      47
+local        8
+evento       5
+atividade    13
+inscricao    101

@@ -1,0 +1,119 @@
+✓ L01 Abrir o sistema sem sessão
+✓ L02 Entrar com os dois campos vazios
+✓ L03 E-mail preenchido, senha vazia
+✓ L04 E-mail que não existe
+✓ L05 E-mail certo, senha errada
+✓ L06 Texto malicioso no e-mail (' OR 1=1 -- e <script>)
+✓ L07 E-mail com maiúsculas e espaços + senha certa
+✓ L08 Aluna logada: rota e menu
+✓ L09 Recarregar a página (F5) com a sessão aberta
+✓ L10 Aluna digita #/admin/eventos na barra de endereço
+✓ L11 Sair e tentar voltar para #/minhas
+✓ L12 Enter no campo de senha
+✓ L13 Conta autenticada sem perfil atribuído
+✓ C01 Nome com 2 letras
+✓ C02 RA com 2 caracteres
+✓ C03 RA com espaço e símbolo ("32 2@")
+✓ C04 Senha com 5 caracteres
+✓ C05 Senhas diferentes
+✓ C06 E-mail sem @ ("alunosemarroba")
+• C07 E-mail de fora da universidade (gmail.com)
+     → ACEITOU e criou o usuário; mensagem: "✓ Solicitação de cadastro recebida. Se a confirmação por e-mail estiver ativada, confira sua caixa de entrada."
+✓ C08 Dados válidos
+✓ C09 Mesmo e-mail de novo
+✗ C10 RA que já pertence a outro aluno (32210455)
+     → mensagem: "✕ Não foi possível concluir o cadastro: Database error saving new user"; usuário criado: não; banco: Database error saving new user
+✓ C11 Nome com HTML (<img onerror>)
+✓ C12 Entrar com a conta recém-criada
+✓ E01 Novo evento sem título
+✓ E02 Novo evento só com espaços no título
+✓ E03 Novo evento sem datas
+✓ E04 Novo evento com término antes do início
+✓ E05 Novo evento válido
+✓ E06 Recarregar a página depois de salvar
+✓ E07 Editar o evento: trocar título e período
+✓ E08 Editar o evento: apagar o título
+✓ E09 Editar o evento: término antes do início
+✓ E10 Título com HTML (<img onerror>) e 300 caracteres
+✓ A01 Atividade sem título
+✓ A02 Término antes do início
+✓ A03 Início e término iguais
+✓ A04 Vagas acima da capacidade do local (500 na Sala 305, 60 lugares)
+✗ A05 Vagas = 0
+     → GRAVOU no banco; aviso: ["✓ Atividade salva."]; painel: "✓ Sem conflitos: o local está livre e comporta o público informado."
+✗ A06 Vagas negativas (-5)
+     → GRAVOU no banco; aviso: ["✓ Atividade salva.","✓ Atividade salva."]; painel: "✓ Sem conflitos: o local está livre e comporta o público informado."
+✗ A07 Vagas com decimal (2.5)
+     → a tela aceitou e disse "sem conflitos"; só o banco recusou. O formulário fica aberto com um aviso técnico e a atividade já entra na lista local. Avisos: ["Alterações pendentes de confirmação no Supabase. Não foi possível salvar em atividade. invalid input syntax for type integer: \"2.5\" Tentar novamente"]
+✗ A08 Carga horária = 0
+     → GRAVOU no banco; aviso: ["✓ Atividade salva.","✓ Atividade salva."]; painel: "✓ Sem conflitos: o local está livre e comporta o público informado."
+✗ A09 Carga horária negativa (-3)
+     → GRAVOU no banco; aviso: ["✓ Atividade salva.","✓ Atividade salva."]; painel: "✓ Sem conflitos: o local está livre e comporta o público informado."
+✗ A10 Carga horária vazia
+     → GRAVOU no banco; aviso: ["✓ Atividade salva.","✓ Atividade salva."]; painel: "✓ Sem conflitos: o local está livre e comporta o público informado."
+✓ A11 Atividade digital sem link
+✓ A12 Link que não é endereço web ("javascript:alert(1)")
+✓ A13 Sem data de início
+✓ A14 Atividade válida (2 vagas, com fila)
+✓ A15 Segunda atividade na mesma sala e horário
+✓ A16 Atividade B em outra sala, horário sobreposto (para o teste de conflito do aluno)
+✓ I01 Aluna se inscreve em atividade com vaga
+✓ I02 Mesma aluna tenta se inscrever de novo (pela tela e direto na função)
+✓ I03 Mesma aluna tenta a atividade B, no mesmo horário
+✓ I04 Segundo aluno ocupa a última vaga
+✓ I05 Terceira aluna em atividade lotada com fila
+✓ I06 Aluna na fila tenta inscrever OUTRA pessoa chamando a função do sistema
+✓ I07 A primeira aluna cancela a inscrição
+✓ I08 Quem cancelou se inscreve de novo
+✓ I09 "Minhas inscrições" depois de cancelar e reinscrever
+✓ I10 Atividade já encerrada (WTT, abril)
+✓ I11 Endereço de atividade que não existe (#/atividade/NAOEXISTE)
+✓ I12 Professora abre a página da atividade
+✓ R01 Reduzir as vagas para 1 com 2 confirmados
+✓ R02 Remarcar a atividade para o dia seguinte
+✓ R03 Aumentar as vagas para 3
+✓ R04 Cancelar a atividade B
+✓ O01 Local sem nome
+✓ O02 Nome repetido, mudando só caixa e acento ("sala 305")
+✓ O03 Local físico sem capacidade
+✓ O04 Capacidade = 0
+✓ O05 Capacidade negativa (-10)
+✓ O06 Local válido (Sala E2E 410, 45 lugares)
+✓ B01 Visitante sem login lê a tabela de usuários
+✓ B02 Visitante sem login lê as inscrições
+✓ B03 Aluna lê a tabela de usuários
+✓ B04 Aluna lê as inscrições
+✓ B05 Aluna altera o título de um evento direto na API
+✓ B06 Aluna apaga uma atividade direto na API
+✓ B07 Aluna insere inscrição direto na tabela (sem a função)
+✓ B08 Função inscrever com p_ator de aluna e p_usuario de outra pessoa
+✓ B09 Função inscrever dizendo que o ator é a PROFESSORA, estando logada como aluna
+• B10 Função inscrever SEM p_ator (como o front da main atual chama)
+     → {"ok":false,"rn":"PERM","msg":"Seu perfil não permite operar inscrições."}
+✓ B11 Inserir atividade com término antes do início direto no banco (como professora)
+✗ B12 Inserir atividade com vagas negativas e acima da capacidade direto no banco (como professora)
+     → vagas -5: ACEITO; 5000 vagas em sala de 60: ACEITO
+✗ B13 Duas atividades na mesma sala e horário direto no banco (como professora)
+     → segunda inserção: ACEITA; atividades na mesma sala/horário: 2
+✓ B14 Organizadora (apoio) cria evento direto na API
+✗ U01 Erros de script no console durante todo o roteiro
+     → 1 linha(s) de erro/aviso — ver console.log
+✓ U02 Arquivos do próprio sistema que não carregaram (404)
+✓ U03 Caixas nativas do navegador (alert/confirm) em vez de mensagens do sistema
+✗ U04 Telas com rolagem horizontal no celular (375 px)
+     → admin-eventos (+583px), admin-form-atividade (+583px), admin-locais (+313px), admin-presencas (+197px), admin-painel (+190px), admin-relatorios (+200px), catalogo (+205px), atividade (+170px), minhas (+163px)
+✗ U05 Campos sem rótulo ligado ao campo (leitor de tela não anuncia o nome)
+     → 31 de 41 campos nas 10 telas: admin-form-atividade 13/17, admin-locais 3/3, admin-presencas 5/6, admin-painel 1/1, admin-relatorios 4/4, login 2/7, catalogo 3/3
+✗ U06 Campos sem nenhum rótulo, nem visual (só o contexto diz o que é)
+     → admin-locais 2, admin-painel 1, admin-relatorios 4, catalogo 2
+✗ U07 Botões só com ícone/símbolo, sem nome acessível
+     → admin-eventos 15, admin-form-atividade 15, login 1
+✗ U08 Áreas clicáveis que não são alcançáveis pelo teclado (Tab)
+     → catalogo 3
+✓ U09 Esc fecha o formulário aberto
+✗ U10 Formulário com dados digitados: clicar fora fecha e perde tudo?
+     → fechou sem perguntar; o que foi digitado se perdeu
+• U11 Tempo que a mensagem de erro fica na tela
+     → a mensagem some sozinha depois de ~4.2 s, sem botão para fechar nem histórico
+
+79 passaram, 16 falharam, 3 observações → C:\Users\isadora.castelo\OneDrive - Lux\Documentos\GitHub\g14\docs\evidencias-testes\2026-11-26\4-reteste-apos-correcoes

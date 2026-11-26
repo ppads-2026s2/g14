@@ -1,0 +1,72 @@
+
+== Roteamento ==
+  ✓ rota #/catalogo → catalogo
+  ✓ rota #/evento/E2 → evento
+  ✓ rota #/atividade/A4 → atividade
+  ✓ rota #/minhas → minhas
+  ✓ rota #/minhas/ac → minhas
+  ✓ rota #/avisos → avisos
+  ✓ rota #/admin/dashboard → admin_dashboard
+  ✓ rota #/admin/inscricoes/A5 → admin_inscricoes
+  ✓ rota #/admin/checkin → admin_checkin
+  ✓ rota # → catalogo
+
+== Permissões por user story ==
+  ✓ aluno: permissões conferem
+  ✓ organizador: permissões conferem
+  ✓ professor: permissões conferem
+
+== Rotas por perfil ==
+  ✓ aluno não acessa área administrativa
+  ✓ aluno acessa catálogo e avisos
+  ✓ aluno tem 1 grupo de menu
+  ✓ organizador acessa eventos, agenda e presenças
+  ✓ organizador acessa AC e evidências
+  ✓ organizador NÃO acessa locais
+  ✓ organizador acessa conferência de certificados
+  ✓ organizador NÃO acessa painel nem relatórios
+  ✓ organizador NÃO tem área do aluno
+  ✓ administrador tem acesso total
+  ✓ menu do administrador tem 4 grupos
+  ✓ menu do organizador tem 4 grupos
+  ✓ menu do administrador traz "Locais e auditórios"
+  ✓ menu do administrador mantém a agenda
+  ✓ menu do organizador não traz o cadastro de locais
+  ✓ rota #/admin/locais resolve para a tela de locais
+  ✓ tela de locais oferece excluir só onde não há histórico
+  ✓ tela de locais mostra situação e indisponibilidades
+
+== Botões restritos no HTML ==
+  ✓ organizador não vê "+ Novo evento"
+  ✓ organizador não vê "+ Atividade"
+  ✓ organizador vê "Editar" e "Gerenciar"
+  ✓ organizador não vê "Gerenciar locais"
+  ✓ organizador não vê "Emitir certificados"
+  ✓ organizador confere mas não emite
+  ✓ administrador vê "+ Novo evento"
+  ✓ administrador vê "Emitir certificados"
+  ✓ administrador vê "Gerenciar locais"
+
+== US18 — certificado só do titular ==
+  ✓ titular abre seu certificado
+  ✓ outro aluno não abre certificado alheio
+  ✓ organizador abre certificado de outro participante
+  ✓ administrador abre qualquer certificado
+
+== US22 — telas de voluntário ==
+  ✓ "Editar evento" tem campo de organizadores
+  ✓ "Editar evento" tem campo de voluntários
+  ✓ lista de organizadores é seleção de não-alunos
+  ✓ formulário de voluntário permite lote
+  ✓ formulário aceita alunos e professores
+  ✓ horas marcadas como opcionais
+  ✓ página de inscrições tem "Inscrever voluntário"
+  ✓ botão "Inscrever aluno" foi substituído
+  ✓ gestão do evento lista os voluntários
+  ✓ gestão permite validar as horas do voluntário
+  ✓ organizador também vê "Inscrever voluntário"
+  ✓ equipe do evento aparece na listagem
+  ✓ aluno voluntário vê o vínculo no evento
+  ✓ rota #/minhas/ac abre as atividades complementares
+
+58 aprovados, 0 falhas

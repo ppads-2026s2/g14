@@ -1,0 +1,23 @@
+  ✓ mapeia inscrições para os IDs do app
+  ✓ sem legacy_id, o id é o UUID; com legacy_id, usa o legado
+  ✓ preserva fila, posição, código e reconfirmação
+  ✓ ignora inscrição que aponta para atividade desconhecida
+  ✓ as consultas existentes enxergam as inscrições mapeadas
+  ✓ inscrever envia ao banco quem está operando (p_ator)
+  ✓ inscrever chama a função do banco com UUIDs
+  ✓ recusa do banco (duplicidade) chega à tela e não gera aviso
+  ✓ aluno não inscreve outra pessoa (nem chega ao banco)
+  ✓ sem sessão, não inscreve
+  ✓ fila: devolve tipo e posição do banco
+  ✓ fila: avisa o aluno
+  ✓ aluno não cancela inscrição de outro
+  ✓ aluno não promove da fila
+  ✓ cancelar envia a origem e o UUID
+  ✓ cancelar devolve o promovido
+  ✓ promovido recebe aviso de alta prioridade
+  ✓ estado local foi relido do banco
+  ✓ com presença registrada, não chama o banco
+  ✓ RPC com zero linhas mantém a reconfirmação pendente
+  ✓ reconfirmação marcada localmente é reenviada ao banco
+
+21 aprovados, 0 falhas

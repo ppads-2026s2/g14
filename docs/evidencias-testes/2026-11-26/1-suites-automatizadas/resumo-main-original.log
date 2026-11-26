@@ -1,0 +1,25 @@
+# node testes/executar.js — main original (4c1fece), sem as correções — 26/11/2026 10:02
+✗ arquitetura 7 aprovados, 4 falhas
+  ✗ index.html e testes/_carregar.js carregam os mesmos arquivos, na mesma ordem
+  ✗ nenhum arquivo de js/ ficou sem ser carregado → js/ui/leitor-chackin.js
+  ✗ nenhum script do index.html aponta para arquivo inexistente
+  ✗ core/data/dominio não usam document → js/dominio/evidencias.js
+✓ supabase    51 aprovações, 0 falhas
+✓ regras      128 aprovados, 0 falhas
+✗ telas       Node.js v24.18.0
+Error: ENOENT: no such file or directory, open 'C:\Users\isadora.castelo\AppData\Local\Temp\claude\c7892f95f7bc972f\f39e163c-1d95-4b17-93a0-0a9782d9a7cc\scratchpad\wt-main\js\ui\leitor-checkin.js'
+✗ permissoes  Node.js v24.18.0
+✗ auditoria   Node.js v24.18.0
+✗ inscricoes-remoto15 aprovados, 6 falhas
+  ✗ inscrever envia ao banco quem está operando (p_ator) → ["inscrever",{"p_atividade":"ua1","p_usuario":"uu5","p_agora":"2026-11-26T13:02:16.493Z"}]
+  ✗ aluno não inscreve outra pessoa (nem chega ao banco)
+  ✗ sem sessão, não inscreve
+  ✗ fila: avisa o aluno
+  ✗ aluno não cancela inscrição de outro
+  ✗ aluno não promove da fila
+✓ presencas-remoto15 aprovados, 0 falhas
+✓ sessao      7 aprovados, 0 falhas
+✗ ead         Node.js v24.18.0
+✗ relatorios  Node.js v24.18.0
+✗ qr-leitura   
+  Error: ENOENT: no such file or directory, open 'C:\Users\isadora.castelo\AppData\Local\Temp\claude\c7892f95f7bc972f\f39e163c-1d95-4b17-93a0-0a9782d9a7cc\scratchpad\wt-main\js\ui\leitor-checkin.js'

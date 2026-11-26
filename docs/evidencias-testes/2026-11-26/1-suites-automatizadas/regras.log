@@ -1,0 +1,191 @@
+
+== US01 — perfis ==
+  ✓ três perfis atribuíveis na base
+  ✓ há um usuário sem perfil para o caso de regularização
+  ✓ Cássia é Administradora/Gestora
+  ✓ Elisângela é Organizadora
+  ✓ Isadora é aluna
+
+== US02/US03 — locais, conflitos e capacidade ==
+  ✓ detecta sobreposição no mesmo local
+  ✓ bloqueia vagas acima da capacidade
+  ✓ respeita indisponibilidade do local
+  ✓ horário livre é aprovado
+  ✓ local ocupado não aparece livre
+  ✓ sobra ao menos um local
+  ✓ detecta agendamentos futuros do local
+  ✓ detecta atividade no período a bloquear
+  ✓ período livre não acusa conflito
+
+== US02 — cadastro de locais (validação) ==
+  ✓ recusa local sem nome
+  ✓ recusa nome repetido
+  ✓ nome repetido ignora acento e caixa
+  ✓ editar o próprio local não acusa duplicidade
+  ✓ recusa local físico sem capacidade
+  ✓ aceita local digital sem capacidade
+  ✓ avisa ao reduzir capacidade abaixo do já agendado
+  ✓ aumentar capacidade não gera aviso
+  ✓ não exclui local com histórico
+  ✓ cadastra local novo
+  ✓ exclui local nunca usado
+  ✓ exclusão de local inexistente é recusada
+
+== RN01 — sala ocupada no mesmo dia e horário ==
+  ✓ recusa reserva em sala já em uso
+  ✓ mensagem diz qual atividade ocupa e quando
+  ✓ sugere locais livres no mesmo horário
+  ✓ sugestão respeita a capacidade pedida
+  ✓ sugestão não inclui local desativado
+
+== US04 — avisos que pedem confirmação (não bloqueiam) ==
+  ✓ avisa palestra igual no mesmo dia
+  ✓ aviso não vira impedimento
+  ✓ mesma palestra em outro dia não acusa duplicidade
+  ✓ título diferente no mesmo dia não acusa duplicidade
+  ✓ editar a própria atividade não acusa duplicidade dela mesma
+  ✓ avisa choque de programação dentro do evento
+  ✓ avisa convidado em duas atividades ao mesmo tempo
+  ✓ avisa data fora do período do evento
+  ✓ avisa agendamento no passado
+  ✓ atividade sem problema nenhum não gera aviso
+  ✓ atividade ativa gera aviso de duplicidade
+  ✓ atividade cancelada não gera aviso de duplicidade
+  ✓ local volta a ficar livre depois do cancelamento
+
+== US04/US24 — modalidade e link ==
+  ✓ evento tem modalidade
+  ✓ digital sem link é recusada
+  ✓ digital com link passa
+  ✓ híbrida exige link além do local
+
+== US10/US11 — inscrição, lotação e fila ==
+  ✓ A5 está lotada
+  ✓ lotada envia para a fila
+  ✓ posição preservada
+  ✓ aviso de fila enviado
+  ✓ inscrição duplicada bloqueada
+  ✓ cancelar promove o 1º da fila
+  ✓ promovido recebe aviso
+  ✓ aumentar vagas esvazia a fila
+
+== US05 — remarcação pede reconfirmação ==
+  ✓ mudança de data detectada
+  ✓ inscritos avisados
+  ✓ inscrições marcadas para reconfirmar
+  ✓ aluno reconfirma
+  ✓ mudar só o link não pede reconfirmação
+
+== US06 — cancelamento ==
+  ✓ todos avisados
+  ✓ inscrições canceladas
+  ✓ motivo registrado no aviso
+  ✓ não aceita nova inscrição
+  ✓ atividade já realizada não cancela
+  ✓ A1 continua realizada
+
+== US25 — liberação do link ==
+  ✓ antes da regra fica fechado
+  ✓ dentro da janela abre
+  ✓ organizador libera manualmente
+  ✓ presencial não tem link
+
+== US14/US15/US16 — presença ==
+  ✓ fora do horário é recusado
+  ✓ no horário é aceito
+  ✓ leitura do aluno entra pendente
+  ✓ registrada como carteirinha
+  ✓ reutilização recusada
+  ✓ não inscrito recusado
+  ✓ depois da janela é recusado
+  ✓ operador registra por exceção
+  ✓ presença do aluno segue pendente
+  ✓ operador valida em lote
+  ✓ aluno avisado da validação
+
+== US17/US19 — certificados ==
+  ✓ emite após validação
+  ✓ aluno avisado do certificado
+  ✓ códigos únicos
+  ✓ verificação por código funciona
+  ✓ código inexistente recusado
+  ✓ sem carga horária não emite
+
+== US17 — palestrantes e emissão automática ==
+  ✓ palestrante recebe certificado
+  ✓ palestrante não é duplicado
+  ✓ verificação mostra o nome do palestrante
+  ✓ grupos não viram palestrantes
+  ✓ palestrante exige carga horária
+  ✓ emissão automática cobre atividades encerradas
+  ✓ emissão automática é idempotente
+
+== US20 — lançamento manual de AC ==
+  ✓ lançamento entra no extrato
+  ✓ horas somam no total
+  ✓ lançamento pendente não soma
+  ✓ lançamento pode ser removido
+
+== US22 — voluntariado ==
+  ✓ WTT aceita voluntários
+  ✓ CPE não aceita
+  ✓ registro recusado em evento desabilitado
+  ✓ aceito sem horas (complementa depois)
+  ✓ voluntário é avisado
+  ✓ U11 tem horas de APO
+
+== US22 — equipe do evento e registro em lote ==
+  ✓ evento tem organizadores
+  ✓ organizadores podem ser redefinidos
+  ✓ quem sai da equipe é removido
+  ✓ quem entra é avisado
+  ✓ registro em lote grava todos
+  ✓ professor também pode ser voluntário
+  ✓ horas em branco são aceitas
+  ✓ lote ignora quem já é voluntário
+  ✓ individual bloqueia duplicidade
+  ✓ lote recusado em evento desabilitado
+  ✓ horas de voluntariado entram no extrato
+  ✓ horas novas do voluntário nascem pendentes
+  ✓ horas pendentes não somam no extrato
+  ✓ extrato marca as horas como a validar
+  ✓ professor valida as horas
+  ✓ horas validadas somam no extrato
+  ✓ aluno é avisado da validação com link para o extrato
+  ✓ alterar as horas exige nova validação
+  ✓ validação em lote do evento
+
+== Permissão no domínio — inscrever, cancelar e promover ==
+  ✓ aluno não inscreve outra pessoa
+  ✓ usuário sem perfil não inscreve
+  ✓ professor inscreve outra pessoa
+  ✓ aluno não cancela inscrição alheia
+  ✓ aluno não fura "não permite cancelamento" passando origem admin
+  ✓ lotada: aluno entra na fila
+  ✓ aluno não promove da fila
+  ✓ promover sem vaga é recusado
+  ✓ professor promove quando há vaga
+  ✓ aluno cancela a própria inscrição
+
+== Conflito de horário entre atividades do mesmo aluno ==
+  ✓ confirmado em A11 não se inscreve na sobreposta
+  ✓ conflitoDeHorario aponta a atividade
+  ✓ quem não tem nada no horário passa
+  ✓ depois de cancelar a A11, o conflito some
+
+== Minhas inscrições — cancelar e se inscrever de novo ==
+  ✓ reinscrição após cancelar é aceita
+  ✓ o histórico guarda as duas inscrições
+  ✓ a lista do aluno mostra a atividade uma vez, como confirmada
+  ✓ cancelada que não foi refeita continua aparecendo
+
+== US07 — catálogo ==
+  ✓ cancelada não conta como disponível
+
+== US26 — indicadores ==
+  ✓ indicadores calculados
+  ✓ inclui pendências e cancelamentos
+  ✓ recorte por evento funciona
+
+---------------------------------------
+146 aprovados, 0 falhas

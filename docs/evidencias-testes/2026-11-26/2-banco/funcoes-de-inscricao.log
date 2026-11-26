@@ -1,0 +1,50 @@
+# testes/banco-inscricoes.mjs (funções de inscrição no Postgres em memória) — 26/11/2026 10:02
+✓ 1ª confirmada
+✓ duplicada barrada
+✓ 2ª confirmada
+✓ 3ª vai pra fila pos 1
+✓ 4ª fila pos 2
+✓ duplicada na fila barrada
+✓ A2 confirma
+✓ A2 lotada sem fila
+✓ ilimitada aceita 5
+✓ cancelamento promove 1º da fila
+✓ U4 agora é 1º
+✓ cancelar de novo recusado
+✓ reinscrição após cancelar → fila pos 2
+✓ cancelar da fila reordena sem promover
+✓ promover manual sem vaga recusa
+✓ aluno não promove (nem a si mesmo)
+✓ participante não cancela se proibido
+✓ aluno passando origem admin continua proibido
+✓ aluno não cancela inscrição alheia
+✓ admin cancela mesmo assim
+✓ encerrada recusa
+✓ fim no passado recusa
+✓ p_agora simulado aceita
+✓ índice único barra duplicata direta
+✓ posição só para fila
+✓ A4 tem exatamente 1 confirmada
+✓ anon não insere direto
+✓ anon não atualiza direto
+✓ anon não chama função auxiliar
+✓ anon lê inscrições
+✓ anon chama inscrever (já inscrito → RN06)
+✓ anon não chama _autorizar_inscricao
+✓ aluno não inscreve outra pessoa
+✓ usuário sem perfil não inscreve
+✓ sem p_ator a operação é recusada
+✓ professor inscreve outra pessoa (lotada → recusa por RN03, não PERM)
+✓ sem perfil não reconfirma
+✓ aluno não marca reconfirmação
+✓ equipe marca reconfirmação
+✓ H1 confirma
+✓ sobreposta é recusada por conflito
+✓ atividade que só encosta no horário passa
+✓ outro aluno ocupa a vaga da H2
+✓ fila também respeita o conflito
+✓ H3 também sobrepõe a H2
+✓ após cancelar a H1 e a H3, entra na fila da sobreposta
+✓ inscrição em atividade cancelada não gera conflito
+
+47 ok, 0 falhas

@@ -1,0 +1,1264 @@
+{
+  "quando": "2026-11-26T13:05:43.266Z",
+  "resumo": {
+    "passou": 76,
+    "falhou": 19,
+    "observacao": 3
+  },
+  "banco": [
+    {
+      "nome": "plataforma simulada (auth, storage, papéis)",
+      "ok": true
+    },
+    {
+      "nome": "tabelas-supabase.md: usuario",
+      "ok": true
+    },
+    {
+      "nome": "tabelas-supabase.md: local",
+      "ok": true
+    },
+    {
+      "nome": "tabelas-supabase.md: evento",
+      "ok": true
+    },
+    {
+      "nome": "tabelas-supabase.md: bloqueio_local",
+      "ok": true
+    },
+    {
+      "nome": "tabelas-supabase.md: atividade",
+      "ok": true
+    },
+    {
+      "nome": "tabelas-supabase.md: evento_organizador",
+      "ok": true
+    },
+    {
+      "nome": "complemento: colunas que o repo não cria",
+      "ok": true
+    },
+    {
+      "nome": "migration 20260928_sync_existing_entities.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20260929_align_user_profiles.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20261025_inscricoes.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20261026_inscricoes_permissoes_conflito.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20261101_evidencias_storage.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20261122195000_bloquear_leitura_anon_sensivel.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20261122201000_autorizar_presenca_avulsa.sql",
+      "ok": false,
+      "erro": "function \"public.registrar_presenca_avulso(uuid,text,text,text,boolean)\" does not exist",
+      "opcional": true
+    },
+    {
+      "nome": "migration 20261122_politicas_escrita.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20261123001500_restringir_leitura_presenca_por_evento.sql",
+      "ok": false,
+      "erro": "PPADS: revise as políticas SELECT/ALL de public.presenca antes de aplicar.",
+      "opcional": true
+    },
+    {
+      "nome": "migration 20261123004500_autorizar_rpcs_presenca_por_evento.sql",
+      "ok": false,
+      "erro": "PPADS: revise assinatura, overloads e proprietário da RPC registrar_presenca_inscrito.",
+      "opcional": true
+    },
+    {
+      "nome": "migration 20261123013000_restringir_dados_administrativos.sql",
+      "ok": true
+    },
+    {
+      "nome": "migration 20261123020000_versionar_cadastro_aluno_auth.sql",
+      "ok": true
+    },
+    {
+      "nome": "seed seed_base.sql",
+      "ok": true
+    },
+    {
+      "nome": "seed seed_inscricoes.sql",
+      "ok": true
+    }
+  ],
+  "complementos": [
+    {
+      "item": "Colunas usadas pelo app que nenhuma migration cria",
+      "detalhe": "usuario.legacy_id e auth_user_id; local.legacy_id; bloqueio_local.legacy_id; evento.legacy_id, sigla, modalidade, status, publico, cor, voluntariado_habilitado; atividade.legacy_id, categoria, modalidade, link, vagas, carga_horaria, fila_habilitada, permite_cancelamento, status, liberar_link_min, convidados, exige_presenca_para_certificado. tabelas-supabase.md não as lista e a migration 20260928 já cria índice em legacy_id."
+    },
+    {
+      "item": "Tabela public.presenca",
+      "detalhe": "Nenhum arquivo do repo cria a tabela de presenças nem as funções de check-in (registrar_presenca_inscrito, registrar_presenca_avulso, validar_presenca_remota...). Foi criada uma tabela vazia, só com as colunas que o front lê, para a tela abrir. O check-in contra o banco NÃO é exercitado nesta camada."
+    },
+    {
+      "item": "Esquemas do Supabase (auth e storage)",
+      "detalhe": "auth.users, auth.uid(), storage.buckets e storage.objects foram simulados; no Supabase eles já existem."
+    }
+  ],
+  "casos": [
+    {
+      "id": "L01",
+      "area": "Login",
+      "descricao": "Abrir o sistema sem sessão",
+      "esperado": "Tela de acesso, sem erro de script",
+      "obtido": "tela de acesso exibida; 0 erro(s) de console",
+      "status": "passou",
+      "evidencia": "capturas/01-login-inicial.png"
+    },
+    {
+      "id": "L02",
+      "area": "Login",
+      "descricao": "Entrar com os dois campos vazios",
+      "esperado": "Mensagem pedindo e-mail e senha; nada enviado ao banco",
+      "obtido": "mensagem: \"! Informe o e-mail e a senha.\"",
+      "status": "passou",
+      "evidencia": "capturas/02-login-vazio.png"
+    },
+    {
+      "id": "L03",
+      "area": "Login",
+      "descricao": "E-mail preenchido, senha vazia",
+      "esperado": "Mensagem pedindo e-mail e senha",
+      "obtido": "mensagem: \"! Informe o e-mail e a senha.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "L04",
+      "area": "Login",
+      "descricao": "E-mail que não existe",
+      "esperado": "Recusa com mensagem genérica",
+      "obtido": "mensagem: \"✕ E-mail ou senha inválidos, ou conta não confirmada.\"",
+      "status": "passou",
+      "evidencia": "capturas/03-login-email-inexistente.png"
+    },
+    {
+      "id": "L05",
+      "area": "Login",
+      "descricao": "E-mail certo, senha errada",
+      "esperado": "Mesma mensagem do e-mail inexistente (não revela qual campo errou); campo de senha é limpo",
+      "obtido": "mensagem: \"✕ E-mail ou senha inválidos, ou conta não confirmada.\"; senha após erro: \"\"",
+      "status": "passou",
+      "evidencia": "capturas/04-login-senha-errada.png"
+    },
+    {
+      "id": "L06",
+      "area": "Login",
+      "descricao": "Texto malicioso no e-mail (' OR 1=1 -- e <script>)",
+      "esperado": "Recusa normal, sem quebrar a tela nem executar nada",
+      "obtido": "mensagem: \"✕ E-mail ou senha inválidos, ou conta não confirmada.\"; script executado: não",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "L07",
+      "area": "Login",
+      "descricao": "E-mail com maiúsculas e espaços + senha certa",
+      "esperado": "Entra normalmente (o e-mail é normalizado)",
+      "obtido": "entrou; aviso: [\"✓ Bem-vindo(a), Isadora! Aluna — Ciência da Computação\",\"✓ Bem-vindo(a), Isadora! Aluna — Ciência da Computação\",\"i 1 aviso(s) não lido(s) Inscrição confirmada\"]",
+      "status": "passou",
+      "evidencia": "capturas/05-login-aluna-dentro.png"
+    },
+    {
+      "id": "L08",
+      "area": "Login",
+      "descricao": "Aluna logada: rota e menu",
+      "esperado": "Cai no catálogo; menu sem área administrativa",
+      "obtido": "rota #/catalogo; menu: ALUNO 🗓️ Eventos disponíveis 🎫 Minhas inscrições 5 🔔 Avisos 1",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "L09",
+      "area": "Login",
+      "descricao": "Recarregar a página (F5) com a sessão aberta",
+      "esperado": "Continua logada",
+      "obtido": "continuou logada",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "L10",
+      "area": "Login",
+      "descricao": "Aluna digita #/admin/eventos na barra de endereço",
+      "esperado": "Acesso negado; não mostra a tela administrativa",
+      "obtido": "aviso: [\"! Seu perfil não tem acesso a esta área. Área administrativa.\",\"! Seu perfil não tem acesso a esta área. Área administrativa.\"]; botão \"Novo evento\" presente: false",
+      "status": "passou",
+      "evidencia": "capturas/06-aluna-tenta-admin.png"
+    },
+    {
+      "id": "L11",
+      "area": "Login",
+      "descricao": "Sair e tentar voltar para #/minhas",
+      "esperado": "Volta para a tela de acesso; área pessoal não abre",
+      "obtido": "tela de acesso",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "L12",
+      "area": "Login",
+      "descricao": "Enter no campo de senha",
+      "esperado": "Envia o formulário",
+      "obtido": "logada: true; rota #/admin/eventos",
+      "status": "passou",
+      "evidencia": "capturas/07-login-professora-dentro.png"
+    },
+    {
+      "id": "L13",
+      "area": "Login",
+      "descricao": "Conta autenticada sem perfil atribuído",
+      "esperado": "Tela de acesso restrito, sem menu",
+      "obtido": "FCI Universidade Presbiteriana Mackenzie Faculdade de Computação e Informática Cadastro em regularização Sua identificação foi reconhecida, mas ainda não há um ",
+      "status": "passou",
+      "evidencia": "capturas/08-login-sem-perfil.png"
+    },
+    {
+      "id": "C01",
+      "area": "Cadastro",
+      "descricao": "Nome com 2 letras",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "mensagem: \"✕ Informe seu nome completo.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "C02",
+      "area": "Cadastro",
+      "descricao": "RA com 2 caracteres",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "mensagem: \"✕ Informe um RA válido, com 4 a 30 caracteres.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "C03",
+      "area": "Cadastro",
+      "descricao": "RA com espaço e símbolo (\"32 2@\")",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "mensagem: \"✕ Informe um RA válido, com 4 a 30 caracteres.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "C04",
+      "area": "Cadastro",
+      "descricao": "Senha com 5 caracteres",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "mensagem: \"✕ A senha deve ter pelo menos 8 caracteres.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "C05",
+      "area": "Cadastro",
+      "descricao": "Senhas diferentes",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "mensagem: \"✕ As senhas não coincidem.\"",
+      "status": "passou",
+      "evidencia": "capturas/09-cadastro-senhas-diferentes.png"
+    },
+    {
+      "id": "C06",
+      "area": "Cadastro",
+      "descricao": "E-mail sem @ (\"alunosemarroba\")",
+      "esperado": "Recusa com mensagem",
+      "obtido": "mensagem: \"✕ As senhas não coincidem.\"",
+      "status": "passou",
+      "evidencia": "capturas/10-cadastro-email-invalido.png"
+    },
+    {
+      "id": "C07",
+      "area": "Cadastro",
+      "descricao": "E-mail de fora da universidade (gmail.com)",
+      "esperado": "Regra a definir: o sistema aceita qualquer domínio?",
+      "obtido": "ACEITOU e criou o usuário; mensagem: \"✓ Solicitação de cadastro recebida. Se a confirmação por e-mail estiver ativada, confira sua caixa de entrada.\"",
+      "status": "observação",
+      "evidencia": null
+    },
+    {
+      "id": "C08",
+      "area": "Cadastro",
+      "descricao": "Dados válidos",
+      "esperado": "Mensagem de sucesso e usuário criado no banco como aluno",
+      "obtido": "mensagem: \"✓ Solicitação de cadastro recebida. Se a confirmação por e-mail estiver ativada, confira sua caixa de entrada.\"; no banco: [{\"perfil\":\"aluno\",\"ra\":\"32299001\",\"nome\":\"Aluno Teste E2E\"}]",
+      "status": "passou",
+      "evidencia": "capturas/11-cadastro-sucesso.png"
+    },
+    {
+      "id": "C09",
+      "area": "Cadastro",
+      "descricao": "Mesmo e-mail de novo",
+      "esperado": "Recusa clara de e-mail já cadastrado",
+      "obtido": "mensagem: \"✕ Não foi possível concluir o cadastro: User already registered\"",
+      "status": "passou",
+      "evidencia": "capturas/12-cadastro-email-repetido.png"
+    },
+    {
+      "id": "C10",
+      "area": "Cadastro",
+      "descricao": "RA que já pertence a outro aluno (32210455)",
+      "esperado": "Recusa clara de RA já cadastrado",
+      "obtido": "mensagem: \"✕ Não foi possível concluir o cadastro: Database error saving new user\"; usuário criado: não; banco: Database error saving new user",
+      "status": "FALHOU",
+      "evidencia": "capturas/13-cadastro-ra-repetido.png"
+    },
+    {
+      "id": "C11",
+      "area": "Cadastro",
+      "descricao": "Nome com HTML (<img onerror>)",
+      "esperado": "Cadastro aceito e nome exibido como texto, sem executar",
+      "obtido": "script executado: não; login da conta nova: entrou",
+      "status": "passou",
+      "evidencia": "capturas/14-cadastro-nome-html.png"
+    },
+    {
+      "id": "C12",
+      "area": "Cadastro",
+      "descricao": "Entrar com a conta recém-criada",
+      "esperado": "Entra como aluno",
+      "obtido": "entrou; rota #/catalogo",
+      "status": "passou",
+      "evidencia": "capturas/15-cadastro-login-conta-nova.png"
+    },
+    {
+      "id": "E01",
+      "area": "Evento",
+      "descricao": "Novo evento sem título",
+      "esperado": "Recusa com mensagem; formulário continua aberto; nada gravado",
+      "obtido": "aviso: [\"✕ Informe o título do evento.\"]; formulário aberto: true; eventos no banco: 5 (antes 5)",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "E02",
+      "area": "Evento",
+      "descricao": "Novo evento só com espaços no título",
+      "esperado": "Recusa com mensagem; formulário continua aberto; nada gravado",
+      "obtido": "aviso: [\"✕ Informe o título do evento.\"]; formulário aberto: true; eventos no banco: 5 (antes 5)",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "E03",
+      "area": "Evento",
+      "descricao": "Novo evento sem datas",
+      "esperado": "Recusa com mensagem; formulário continua aberto; nada gravado",
+      "obtido": "aviso: [\"✕ Informe o período do evento.\"]; formulário aberto: true; eventos no banco: 5 (antes 5)",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "E04",
+      "area": "Evento",
+      "descricao": "Novo evento com término antes do início",
+      "esperado": "Recusa com mensagem; formulário continua aberto; nada gravado",
+      "obtido": "aviso: [\"✕ O término deve ser posterior ao início.\"]; formulário aberto: true; eventos no banco: 5 (antes 5)",
+      "status": "passou",
+      "evidencia": "capturas/16-evento-datas-invertidas.png"
+    },
+    {
+      "id": "E05",
+      "area": "Evento",
+      "descricao": "Novo evento válido",
+      "esperado": "Salva, fecha o formulário e grava no banco",
+      "obtido": "aviso: [\"✓ Evento salvo.\"]; no banco: [{\"titulo\":\"Semana E2E de Testes\",\"sigla\":\"E2E\",\"status\":\"rascunho\"}]",
+      "status": "passou",
+      "evidencia": "capturas/17-evento-criado.png"
+    },
+    {
+      "id": "E06",
+      "area": "Evento",
+      "descricao": "Recarregar a página depois de salvar",
+      "esperado": "O evento continua lá (veio do banco, não só da memória)",
+      "obtido": "evento listado após F5",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "E07",
+      "area": "Evento",
+      "descricao": "Editar o evento: trocar título e período",
+      "esperado": "Banco atualizado com os novos valores",
+      "obtido": "aviso: [\"✓ Evento salvo.\",\"✓ Evento salvo.\"]; no banco: [{\"titulo\":\"Semana E2E de Testes (editado)\",\"data_fim\":\"2026-12-20T02:59:59.999Z\"}]",
+      "status": "passou",
+      "evidencia": "capturas/18-evento-editado.png"
+    },
+    {
+      "id": "E08",
+      "area": "Evento",
+      "descricao": "Editar o evento: apagar o título",
+      "esperado": "Recusa; banco mantém o título anterior",
+      "obtido": "aviso: [\"✕ Informe o título do evento.\"]; título no banco: \"Semana E2E de Testes (editado)\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "E09",
+      "area": "Evento",
+      "descricao": "Editar o evento: término antes do início",
+      "esperado": "Recusa; banco inalterado",
+      "obtido": "aviso: [\"✕ O término deve ser posterior ao início.\"]; término no banco: 2026-12-19",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "E10",
+      "area": "Evento",
+      "descricao": "Título com HTML (<img onerror>) e 300 caracteres",
+      "esperado": "Grava e exibe como texto; não executa; tela não quebra",
+      "obtido": "script executado: não; salvou: true; estouro horizontal da página: 0px",
+      "status": "passou",
+      "evidencia": "capturas/19-evento-titulo-html-longo.png"
+    },
+    {
+      "id": "A01",
+      "area": "Atividade",
+      "descricao": "Atividade sem título",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Informe o título da atividade.\"]; painel: \"✓ Sem conflitos: o local está livre e comporta o público informado.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "A02",
+      "area": "Atividade",
+      "descricao": "Término antes do início",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija os conflitos antes de salvar. O horário de término deve ser posterior ao de início.\"]; painel: \"✕ O horário de término deve ser posterior ao de início.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "A03",
+      "area": "Atividade",
+      "descricao": "Início e término iguais",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija os conflitos antes de salvar. O horário de término deve ser posterior ao de início.\"]; painel: \"✕ O horário de término deve ser posterior ao de início.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "A04",
+      "area": "Atividade",
+      "descricao": "Vagas acima da capacidade do local (500 na Sala 305, 60 lugares)",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija os conflitos antes de salvar. As 500 vagas excedem a capacidade de 60 lugares de Sala 305.\"]; painel: \"✕ As 500 vagas excedem a capacidade de 60 lugares de Sala 305.\"",
+      "status": "passou",
+      "evidencia": "capturas/20-atividade-A04.png"
+    },
+    {
+      "id": "A05",
+      "area": "Atividade",
+      "descricao": "Vagas = 0",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "GRAVOU no banco; aviso: [\"✓ Atividade salva.\"]; painel: \"✓ Sem conflitos: o local está livre e comporta o público informado.\"",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "A06",
+      "area": "Atividade",
+      "descricao": "Vagas negativas (-5)",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "GRAVOU no banco; aviso: [\"✓ Atividade salva.\",\"✓ Atividade salva.\"]; painel: \"✓ Sem conflitos: o local está livre e comporta o público informado.\"",
+      "status": "FALHOU",
+      "evidencia": "capturas/21-atividade-A06.png"
+    },
+    {
+      "id": "A07",
+      "area": "Atividade",
+      "descricao": "Vagas com decimal (2.5)",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "a tela aceitou e disse \"sem conflitos\"; só o banco recusou. O formulário fica aberto com um aviso técnico e a atividade já entra na lista local. Avisos: [\"Alterações pendentes de confirmação no Supabase. Não foi possível salvar em atividade. invalid input syntax for type integer: \\\"2.5\\\" Tentar novamente\"]",
+      "status": "FALHOU",
+      "evidencia": "capturas/22-atividade-A07.png"
+    },
+    {
+      "id": "A08",
+      "area": "Atividade",
+      "descricao": "Carga horária = 0",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "GRAVOU no banco; aviso: [\"✓ Atividade salva.\",\"✓ Atividade salva.\"]; painel: \"✓ Sem conflitos: o local está livre e comporta o público informado.\"",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "A09",
+      "area": "Atividade",
+      "descricao": "Carga horária negativa (-3)",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "GRAVOU no banco; aviso: [\"✓ Atividade salva.\",\"✓ Atividade salva.\"]; painel: \"✓ Sem conflitos: o local está livre e comporta o público informado.\"",
+      "status": "FALHOU",
+      "evidencia": "capturas/23-atividade-A09.png"
+    },
+    {
+      "id": "A10",
+      "area": "Atividade",
+      "descricao": "Carga horária vazia",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "GRAVOU no banco; aviso: [\"✓ Atividade salva.\",\"✓ Atividade salva.\"]; painel: \"✓ Sem conflitos: o local está livre e comporta o público informado.\"",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "A11",
+      "area": "Atividade",
+      "descricao": "Atividade digital sem link",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija os conflitos antes de salvar. Atividade digital exige o link ou a plataforma de acesso (ex.: Teams).\",\"✕ Corrija os conflitos antes de salvar. Atividade digital exige o link ou a plataforma de acesso (ex.: Teams).\"]; painel: \"✕ Atividade digital exige o link ou a plataforma de acesso (ex.: Teams).\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "A12",
+      "area": "Atividade",
+      "descricao": "Link que não é endereço web (\"javascript:alert(1)\")",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "GRAVOU no banco; aviso: [\"✓ Atividade salva.\"]; painel: \"✓ Sem conflitos: o local está livre e comporta o público informado.\"",
+      "status": "FALHOU",
+      "evidencia": "capturas/24-atividade-A12.png"
+    },
+    {
+      "id": "A13",
+      "area": "Atividade",
+      "descricao": "Sem data de início",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija os conflitos antes de salvar. Informe data e horário de início e término.\",\"✕ Corrija os conflitos antes de salvar. Informe data e horário de início e término.\"]; painel: \"✕ Informe data e horário de início e término.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "A14",
+      "area": "Atividade",
+      "descricao": "Atividade válida (2 vagas, com fila)",
+      "esperado": "Salva e grava no banco",
+      "obtido": "aviso: [\"✓ Atividade salva.\"]; no banco: [{\"titulo\":\"Oficina E2E A\",\"vagas\":2,\"fila_habilitada\":true,\"status\":\"aberta\"}]",
+      "status": "passou",
+      "evidencia": "capturas/25-atividade-criada.png"
+    },
+    {
+      "id": "A15",
+      "area": "Atividade",
+      "descricao": "Segunda atividade na mesma sala e horário",
+      "esperado": "Recusa por conflito de sala, dizendo qual atividade ocupa",
+      "obtido": "não gravou; painel: \"✕ Conflito de agenda: \"Oficina E2E A\" já ocupa Sala 305 de 19:00 a 21:00 em 15 dez 2026. i Livres nesse mesmo horário: Laboratório de Informática 12 · 40 lugares Sala 208 · 50 lugares Anfiteatro da FC\"; aviso: [\"✕ Corrija os conflitos antes de salvar. Conflito de agenda: \\\"Oficina E2E A\\\" já ocupa Sala 305 de 19:00 a 21:00 em 15 dez 2026.\"]",
+      "status": "passou",
+      "evidencia": "capturas/26-atividade-conflito-sala.png"
+    },
+    {
+      "id": "A16",
+      "area": "Atividade",
+      "descricao": "Atividade B em outra sala, horário sobreposto (para o teste de conflito do aluno)",
+      "esperado": "Salva (o sistema avisa da sobreposição e pede confirmação)",
+      "obtido": "pediu confirmação: true; aviso: [\"✓ Atividade salva.\"]; no banco: 1",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "I01",
+      "area": "Inscrição",
+      "descricao": "Aluna se inscreve em atividade com vaga",
+      "esperado": "Confirmada na tela e no banco",
+      "obtido": "botão presente: true; aviso: [\"i 1 aviso(s) não lido(s) Inscrição confirmada\",\"✓ Inscrição confirmada!\"]; banco: {\"status\":\"confirmada\",\"posicao\":null}",
+      "status": "passou",
+      "evidencia": "capturas/27-inscricao-confirmada.png"
+    },
+    {
+      "id": "I02",
+      "area": "Inscrição",
+      "descricao": "Mesma aluna tenta se inscrever de novo (pela tela e direto na função)",
+      "esperado": "Tela não oferece o botão; a função recusa duplicidade; banco fica com 1 inscrição ativa",
+      "obtido": "botão ainda visível: false; função: {\"ok\":false,\"msg\":\"Você já possui uma inscrição ativa nesta atividade.\"}; ativas no banco: 1",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "I03",
+      "area": "Inscrição",
+      "descricao": "Mesma aluna tenta a atividade B, no mesmo horário",
+      "esperado": "Recusa por conflito de horário, citando a atividade A",
+      "obtido": "aviso: [\"✕ Conflito de horário: você já está inscrito(a) em \\\"Oficina E2E A\\\" (15/12, 19:00–21:00).\"]; banco: null",
+      "status": "passou",
+      "evidencia": "capturas/28-inscricao-conflito-horario.png"
+    },
+    {
+      "id": "I04",
+      "area": "Inscrição",
+      "descricao": "Segundo aluno ocupa a última vaga",
+      "esperado": "Confirmada",
+      "obtido": "aviso: [\"✓ Inscrição confirmada!\"]; banco: {\"status\":\"confirmada\",\"posicao\":null}",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "I05",
+      "area": "Inscrição",
+      "descricao": "Terceira aluna em atividade lotada com fila",
+      "esperado": "Entra na fila na posição 1",
+      "obtido": "aviso: [\"! Atividade lotada — você entrou na fila de espera na posição 1.\"]; banco: {\"status\":\"espera\",\"posicao\":1}",
+      "status": "passou",
+      "evidencia": "capturas/29-inscricao-fila.png"
+    },
+    {
+      "id": "I06",
+      "area": "Inscrição",
+      "descricao": "Aluna na fila tenta inscrever OUTRA pessoa chamando a função do sistema",
+      "esperado": "Recusa por permissão; nada gravado",
+      "obtido": "função: {\"ok\":false,\"rn\":\"PERM\",\"msg\":\"Somente alunos podem ser inscritos em atividades.\"}; banco: null",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "I07",
+      "area": "Inscrição",
+      "descricao": "A primeira aluna cancela a inscrição",
+      "esperado": "Cancelada; a primeira da fila é promovida no banco",
+      "obtido": "botão cancelar: true; aviso: [\"i 2 aviso(s) não lido(s) Inscrição confirmada\",\"✓ Inscrição cancelada.\"]; aluna: {\"status\":\"cancelada\",\"posicao\":null}; fila: {\"status\":\"confirmada\",\"posicao\":null}",
+      "status": "passou",
+      "evidencia": "capturas/30-inscricao-cancelada-promove-fila.png"
+    },
+    {
+      "id": "I08",
+      "area": "Inscrição",
+      "descricao": "Quem cancelou se inscreve de novo",
+      "esperado": "Aceita; como lotou, vai para a fila",
+      "obtido": "botão presente: true; aviso: [\"! Atividade lotada — você entrou na fila de espera na posição 1.\"]; banco: {\"status\":\"espera\",\"posicao\":1}",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "I09",
+      "area": "Inscrição",
+      "descricao": "\"Minhas inscrições\" depois de cancelar e reinscrever",
+      "esperado": "Mostra a atividade uma vez, com a situação atual",
+      "obtido": "a atividade aparece 1 vez(es)",
+      "status": "passou",
+      "evidencia": "capturas/31-minhas-inscricoes.png"
+    },
+    {
+      "id": "I10",
+      "area": "Inscrição",
+      "descricao": "Atividade já encerrada (WTT, abril)",
+      "esperado": "Sem botão de inscrição; explica que está encerrada",
+      "obtido": "botão presente: false; texto: Participação concluída.",
+      "status": "passou",
+      "evidencia": "capturas/32-atividade-encerrada.png"
+    },
+    {
+      "id": "I11",
+      "area": "Inscrição",
+      "descricao": "Endereço de atividade que não existe (#/atividade/NAOEXISTE)",
+      "esperado": "Mensagem de não encontrada, sem erro de script",
+      "obtido": "texto: \"❓ Atividade não encontrada\"; erros de console novos: 0",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "I12",
+      "area": "Inscrição",
+      "descricao": "Professora abre a página da atividade",
+      "esperado": "Não oferece inscrição para perfil administrativo",
+      "obtido": "botão de inscrição presente: false",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "R01",
+      "area": "Edição",
+      "descricao": "Reduzir as vagas para 1 com 2 confirmados",
+      "esperado": "Recusa informando quantos já estão confirmados; banco mantém 2",
+      "obtido": "aviso: [\"✕ Corrija os conflitos antes de salvar. Já existem 2 inscrições confirmadas; não é possível definir menos de 2 vagas.\"]; vagas no banco: 2",
+      "status": "passou",
+      "evidencia": "capturas/33-edicao-reduzir-vagas.png"
+    },
+    {
+      "id": "R02",
+      "area": "Edição",
+      "descricao": "Remarcar a atividade para o dia seguinte",
+      "esperado": "Salva; inscritos ficam com reconfirmação pendente no banco",
+      "obtido": "aviso: [\"! Atividade remarcada — 3 pessoa(s) avisada(s). Mudou: data e horário (agora 16 dez 2026, 19:00–21:00). Aguardando reconfirmação.\"]; início no banco: 2026-12-16 19:00; reconfirmação pendente: 3/3",
+      "status": "passou",
+      "evidencia": "capturas/34-edicao-remarcada.png"
+    },
+    {
+      "id": "R03",
+      "area": "Edição",
+      "descricao": "Aumentar as vagas para 3",
+      "esperado": "Quem está na fila é promovido no banco",
+      "obtido": "aviso: [\"✓ Atividade salva.\",\"✓ 1 pessoa(s) promovida(s) da fila de espera. Isadora Castelo\"]; inscrições no banco: [{\"status\":\"cancelada\",\"n\":1},{\"status\":\"confirmada\",\"n\":2},{\"status\":\"espera\",\"n\":1}]",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "R04",
+      "area": "Edição",
+      "descricao": "Cancelar a atividade B",
+      "esperado": "Pede confirmação/motivo; atividade fica cancelada no banco",
+      "obtido": "abriu o cancelamento: true; pediu motivo: true; aviso: [\"! Atividade cancelada. 0 pessoa(s) avisada(s).\"]; status no banco: cancelada",
+      "status": "passou",
+      "evidencia": "capturas/35-atividade-cancelada.png"
+    },
+    {
+      "id": "O01",
+      "area": "Local",
+      "descricao": "Local sem nome",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija o cadastro antes de salvar. Informe o nome do local.\"]",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "O02",
+      "area": "Local",
+      "descricao": "Nome repetido, mudando só caixa e acento (\"sala 305\")",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija o cadastro antes de salvar. Já existe um local chamado \\\"Sala 305\\\" (Prédio 31). Dois locais com o mesmo nome se confundem na hora de agendar.\"]; painel: \"✕ Já existe um local chamado \"Sala 305\" (Prédio 31). Dois locais com o mesmo nome se confundem na hora de agendar.\"",
+      "status": "passou",
+      "evidencia": "capturas/36-local-nome-repetido.png"
+    },
+    {
+      "id": "O03",
+      "area": "Local",
+      "descricao": "Local físico sem capacidade",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija o cadastro antes de salvar. Locais físicos precisam de capacidade — ela é usada no controle de vagas.\"]; painel: \"✕ Locais físicos precisam de capacidade — ela é usada no controle de vagas.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "O04",
+      "area": "Local",
+      "descricao": "Capacidade = 0",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija o cadastro antes de salvar. Locais físicos precisam de capacidade — ela é usada no controle de vagas.\"]; painel: \"✕ Locais físicos precisam de capacidade — ela é usada no controle de vagas.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "O05",
+      "area": "Local",
+      "descricao": "Capacidade negativa (-10)",
+      "esperado": "Recusa com mensagem; nada gravado",
+      "obtido": "não gravou; aviso: [\"✕ Corrija o cadastro antes de salvar. Locais físicos precisam de capacidade — ela é usada no controle de vagas.\"]; painel: \"✕ Locais físicos precisam de capacidade — ela é usada no controle de vagas.\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "O06",
+      "area": "Local",
+      "descricao": "Local válido (Sala E2E 410, 45 lugares)",
+      "esperado": "Salva e grava no banco",
+      "obtido": "aviso: [\"✓ Local salvo. Sala E2E 410\"]; no banco: [{\"nome\":\"Sala E2E 410\",\"capacidade\":45,\"tipo\":\"fisico\"}]",
+      "status": "passou",
+      "evidencia": "capturas/37-local-criado.png"
+    },
+    {
+      "id": "B01",
+      "area": "Banco",
+      "descricao": "Visitante sem login lê a tabela de usuários",
+      "esperado": "Nenhuma linha (dados pessoais protegidos)",
+      "obtido": "negado: permission denied for table usuario",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B02",
+      "area": "Banco",
+      "descricao": "Visitante sem login lê as inscrições",
+      "esperado": "Nenhuma linha",
+      "obtido": "negado: permission denied for table inscricao",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B03",
+      "area": "Banco",
+      "descricao": "Aluna lê a tabela de usuários",
+      "esperado": "Só o que o perfil dela pode ver (não a lista inteira com e-mails)",
+      "obtido": "1 de 50 usuários visíveis para a aluna",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B04",
+      "area": "Banco",
+      "descricao": "Aluna lê as inscrições",
+      "esperado": "Só as próprias",
+      "obtido": "10 linha(s), 0 de outras pessoas",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B05",
+      "area": "Banco",
+      "descricao": "Aluna altera o título de um evento direto na API",
+      "esperado": "Negado; evento inalterado",
+      "obtido": "0 linha(s) alterada(s); título no banco: \"Semana de Tecnologia e Inovação 2026\"",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B06",
+      "area": "Banco",
+      "descricao": "Aluna apaga uma atividade direto na API",
+      "esperado": "Negado; atividade continua existindo",
+      "obtido": "0 linha(s) apagada(s); atividade no banco: 1",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B07",
+      "area": "Banco",
+      "descricao": "Aluna insere inscrição direto na tabela (sem a função)",
+      "esperado": "Negado",
+      "obtido": "negado: permission denied for table inscricao; linhas criadas: 0",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B08",
+      "area": "Banco",
+      "descricao": "Função inscrever com p_ator de aluna e p_usuario de outra pessoa",
+      "esperado": "Banco recusa (PERM)",
+      "obtido": "{\"ok\":false,\"rn\":\"PERM\",\"msg\":\"Você só pode se inscrever em seu próprio nome.\"}",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B09",
+      "area": "Banco",
+      "descricao": "Função inscrever dizendo que o ator é a PROFESSORA, estando logada como aluna",
+      "esperado": "Banco recusa: o ator deveria vir da sessão, não de um parâmetro",
+      "obtido": "ACEITOU: a aluna inscreveu outra pessoa se passando pela professora → {\"ok\":true,\"msg\":\"Inscrição confirmada!\",\"tipo\":\"confirmada\",\"inscricao_id\":\"8090144d-41bf-4043-9eaa-f052f70ba1f2\"}",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "B10",
+      "area": "Banco",
+      "descricao": "Função inscrever SEM p_ator (como o front da main atual chama)",
+      "esperado": "Mostra o efeito da quebra do merge: o banco recusa toda inscrição",
+      "obtido": "{\"ok\":false,\"rn\":\"PERM\",\"msg\":\"Seu perfil não permite operar inscrições.\"}",
+      "status": "observação",
+      "evidencia": null
+    },
+    {
+      "id": "B11",
+      "area": "Banco",
+      "descricao": "Inserir atividade com término antes do início direto no banco (como professora)",
+      "esperado": "Constraint do banco recusa",
+      "obtido": "recusado: new row for relation \"atividade\" violates check constraint \"chk_atividade_periodo\"; linhas criadas: 0",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "B12",
+      "area": "Banco",
+      "descricao": "Inserir atividade com vagas negativas e acima da capacidade direto no banco (como professora)",
+      "esperado": "Banco recusa (a regra não deveria depender só da tela)",
+      "obtido": "vagas -5: ACEITO; 5000 vagas em sala de 60: ACEITO",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "B13",
+      "area": "Banco",
+      "descricao": "Duas atividades na mesma sala e horário direto no banco (como professora)",
+      "esperado": "Banco recusa a sobreposição",
+      "obtido": "segunda inserção: ACEITA; atividades na mesma sala/horário: 2",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "B14",
+      "area": "Banco",
+      "descricao": "Organizadora (apoio) cria evento direto na API",
+      "esperado": "Negado: criar evento é só do Administrador",
+      "obtido": "negado: new row violates row-level security policy for table \"evento\"; linhas criadas: 0",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "U01",
+      "area": "Usabilidade",
+      "descricao": "Erros de script no console durante todo o roteiro",
+      "esperado": "Nenhum",
+      "obtido": "1 linha(s) de erro/aviso — ver console.log",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "U02",
+      "area": "Usabilidade",
+      "descricao": "Arquivos do próprio sistema que não carregaram (404)",
+      "esperado": "Nenhum",
+      "obtido": "nenhum",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "U03",
+      "area": "Usabilidade",
+      "descricao": "Caixas nativas do navegador (alert/confirm) em vez de mensagens do sistema",
+      "esperado": "Nenhuma",
+      "obtido": "nenhuma",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "U04",
+      "area": "Usabilidade",
+      "descricao": "Telas com rolagem horizontal no celular (375 px)",
+      "esperado": "Nenhuma",
+      "obtido": "admin-eventos (+583px), admin-form-atividade (+583px), admin-locais (+313px), admin-presencas (+197px), admin-painel (+190px), admin-relatorios (+200px), catalogo (+205px), atividade (+170px), minhas (+163px)",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "U05",
+      "area": "Usabilidade",
+      "descricao": "Campos sem rótulo ligado ao campo (leitor de tela não anuncia o nome)",
+      "esperado": "Nenhum",
+      "obtido": "31 de 41 campos nas 10 telas: admin-form-atividade 13/17, admin-locais 3/3, admin-presencas 5/6, admin-painel 1/1, admin-relatorios 4/4, login 2/7, catalogo 3/3",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "U06",
+      "area": "Usabilidade",
+      "descricao": "Campos sem nenhum rótulo, nem visual (só o contexto diz o que é)",
+      "esperado": "Nenhum",
+      "obtido": "admin-locais 2, admin-painel 1, admin-relatorios 4, catalogo 2",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "U07",
+      "area": "Usabilidade",
+      "descricao": "Botões só com ícone/símbolo, sem nome acessível",
+      "esperado": "Nenhum",
+      "obtido": "admin-eventos 15, admin-form-atividade 15, login 1",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "U08",
+      "area": "Usabilidade",
+      "descricao": "Áreas clicáveis que não são alcançáveis pelo teclado (Tab)",
+      "esperado": "Nenhuma",
+      "obtido": "catalogo 3",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "U09",
+      "area": "Usabilidade",
+      "descricao": "Esc fecha o formulário aberto",
+      "esperado": "Fecha",
+      "obtido": "abriu: true; depois do Esc ainda aberto: false",
+      "status": "passou",
+      "evidencia": null
+    },
+    {
+      "id": "U10",
+      "area": "Usabilidade",
+      "descricao": "Formulário com dados digitados: clicar fora fecha e perde tudo?",
+      "esperado": "Deveria pedir confirmação antes de descartar",
+      "obtido": "fechou sem perguntar; o que foi digitado se perdeu",
+      "status": "FALHOU",
+      "evidencia": null
+    },
+    {
+      "id": "U11",
+      "area": "Usabilidade",
+      "descricao": "Tempo que a mensagem de erro fica na tela",
+      "esperado": "Tempo suficiente para ler (referência: ≥ 5 s para ~15 palavras)",
+      "obtido": "a mensagem some sozinha depois de ~4.2 s, sem botão para fechar nem histórico",
+      "status": "observação",
+      "evidencia": null
+    }
+  ],
+  "usabilidadePorTela": [
+    {
+      "tela": "admin-eventos",
+      "desktop": {
+        "campos": 0,
+        "semVinculo": 0,
+        "semRotuloNenhum": 0,
+        "botoes": 69,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 15,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 0,
+        "semVinculo": 0,
+        "semRotuloNenhum": 0,
+        "botoes": 69,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 15,
+        "cliqueSemTeclado": 0,
+        "estouro": 583,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/38-celular-admin-eventos.png"
+    },
+    {
+      "tela": "admin-form-atividade",
+      "desktop": {
+        "campos": 17,
+        "semVinculo": 13,
+        "semRotuloNenhum": 0,
+        "botoes": 73,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 15,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 17,
+        "semVinculo": 13,
+        "semRotuloNenhum": 0,
+        "botoes": 73,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 15,
+        "cliqueSemTeclado": 0,
+        "estouro": 583,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/39-celular-admin-form-atividade.png"
+    },
+    {
+      "tela": "admin-locais",
+      "desktop": {
+        "campos": 3,
+        "semVinculo": 3,
+        "semRotuloNenhum": 2,
+        "botoes": 33,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 3,
+        "semVinculo": 3,
+        "semRotuloNenhum": 2,
+        "botoes": 33,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 313,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/40-celular-admin-locais.png"
+    },
+    {
+      "tela": "admin-presencas",
+      "desktop": {
+        "campos": 6,
+        "semVinculo": 5,
+        "semRotuloNenhum": 0,
+        "botoes": 12,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 6,
+        "semVinculo": 5,
+        "semRotuloNenhum": 0,
+        "botoes": 12,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 197,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/41-celular-admin-presencas.png"
+    },
+    {
+      "tela": "admin-painel",
+      "desktop": {
+        "campos": 1,
+        "semVinculo": 1,
+        "semRotuloNenhum": 1,
+        "botoes": 3,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 1,
+        "semVinculo": 1,
+        "semRotuloNenhum": 1,
+        "botoes": 3,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 190,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/42-celular-admin-painel.png"
+    },
+    {
+      "tela": "admin-relatorios",
+      "desktop": {
+        "campos": 4,
+        "semVinculo": 4,
+        "semRotuloNenhum": 4,
+        "botoes": 12,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 4,
+        "semVinculo": 4,
+        "semRotuloNenhum": 4,
+        "botoes": 12,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 200,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/43-celular-admin-relatorios.png"
+    },
+    {
+      "tela": "login",
+      "desktop": {
+        "campos": 7,
+        "semVinculo": 2,
+        "semRotuloNenhum": 0,
+        "botoes": 2,
+        "botoesSemNome": 1,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 7,
+        "semVinculo": 2,
+        "semRotuloNenhum": 0,
+        "botoes": 2,
+        "botoesSemNome": 1,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/44-celular-login.png"
+    },
+    {
+      "tela": "catalogo",
+      "desktop": {
+        "campos": 3,
+        "semVinculo": 3,
+        "semRotuloNenhum": 2,
+        "botoes": 2,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 3,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 3,
+        "semVinculo": 3,
+        "semRotuloNenhum": 2,
+        "botoes": 2,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 3,
+        "estouro": 205,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/45-celular-catalogo.png"
+    },
+    {
+      "tela": "atividade",
+      "desktop": {
+        "campos": 0,
+        "semVinculo": 0,
+        "semRotuloNenhum": 0,
+        "botoes": 5,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 0,
+        "semVinculo": 0,
+        "semRotuloNenhum": 0,
+        "botoes": 5,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 170,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/46-celular-atividade.png"
+    },
+    {
+      "tela": "minhas",
+      "desktop": {
+        "campos": 0,
+        "semVinculo": 0,
+        "semRotuloNenhum": 0,
+        "botoes": 17,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 0,
+        "imgSemAlt": 0
+      },
+      "celular": {
+        "campos": 0,
+        "semVinculo": 0,
+        "semRotuloNenhum": 0,
+        "botoes": 17,
+        "botoesSemNome": 0,
+        "botoesSoIcone": 0,
+        "cliqueSemTeclado": 0,
+        "estouro": 163,
+        "imgSemAlt": 0
+      },
+      "foto": "capturas/47-celular-minhas.png"
+    }
+  ]
+}

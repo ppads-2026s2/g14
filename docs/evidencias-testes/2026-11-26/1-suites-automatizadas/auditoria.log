@@ -1,0 +1,178 @@
+
+US01 — Autenticar-se e ter perfil identificado
+  ✓ fluxo: login válido identifica o perfil
+  ✓ erro: credenciais inválidas rejeitadas
+  ✓ erro: mensagem não revela qual campo falhou
+  ✓ alternativa: aproveita dados institucionais (RA, e-mail, crachá)
+  ✓ ausência: autenticado sem perfil é reconhecido
+  ✓ ausência: sem perfil não libera nenhuma rota
+  ✓ ausência: tela de acesso restrito existe
+  ✓ regra: distingue os perfis previstos
+  ✓ regra: valida perfil antes de operação restrita
+
+US02 — Reservar e gerenciar local (+ bloqueios)
+  ✓ fluxo: local guarda identificação, capacidade, localização e tipo
+  ✓ fluxo: bloqueio guarda período e motivo
+  ✓ fluxo: bloqueio some das consultas de disponibilidade
+  ✓ alternativa: bloqueio pode ser editado
+  ✓ alternativa: bloqueio pode ser removido
+  ✓ erro: desativar local com evento futuro alerta antes
+  ✓ erro: bloquear período com evento alerta antes
+  ✓ ausência: tipo do local é campo obrigatório
+  ✓ regra: capacidade obrigatória em local físico
+  ✓ regra: local desativado não aparece em novo agendamento
+  ✓ fluxo: o Administrador tem a tela de locais no próprio menu
+  ✓ fluxo: a tela mostra capacidade, próximo agendamento e indisponibilidades
+  ✓ alternativa: busca e filtros por tipo e situação
+  ✓ erro: nome de local repetido é recusado
+  ✓ erro: local físico sem capacidade é recusado
+  ✓ erro: local com histórico não pode ser excluído
+  ✓ alternativa: local sem histórico pode ser excluído
+  ✓ regra: reduzir capacidade abaixo do já agendado pede confirmação
+  ✓ permissão: só o Administrador gerencia locais
+
+US03 — Consultar disponibilidade de local
+  ✓ fluxo: retorna locais compatíveis no intervalo
+  ✓ alternativa: existe visão de agenda dos agendamentos
+  ✓ erro: informa quando não há local compatível
+  ✓ ausência: sem capacidade considera só data/horário
+  ✓ regra: local ocupado não aparece livre
+  ✓ permissão: organizador também consulta
+
+US04 — Cadastrar evento e atividades vinculadas
+  ✓ ajuste: modalidade no cadastro do evento
+  ✓ fluxo: campos obrigatórios presentes
+  ✓ alternativa: registra convidados
+  ✓ híbrida exige local físico e link
+  ✓ estado inicial é "aberta"
+  ✓ erro: sobreposição impede a gravação
+  ✓ ausência: digital sem limite de vagas
+  ✓ erro: a recusa diz qual atividade ocupa a sala e em que horário
+  ✓ alternativa: o sistema sugere locais livres no mesmo horário
+  ✓ alternativa: o formulário oferece trocar de local sem sair da tela
+  ✓ erro: palestra igual no mesmo dia é apontada antes de salvar
+  ✓ alternativa: o aviso de duplicidade não impede continuar
+  ✓ regra: choque de horário dentro do mesmo evento é sinalizado
+  ✓ regra: convidado em duas atividades ao mesmo tempo é sinalizado
+  ✓ ausência: data fora do período divulgado do evento é sinalizada
+  ✓ permissão: criar é só do Administrador
+
+US05 — Gerenciar evento ou atividade
+  ✓ fluxo: alteração revalida conflito e capacidade
+  ✓ erro: não reduz vagas abaixo do confirmado
+  ✓ alternativa: altera só a situação
+  ✓ ausência: data vazia impede gravar
+  ✓ regra: estados previstos existem
+  ✓ permissão: organizador pode alterar
+
+US06 — Cancelar evento/atividade
+  ✓ ausência: motivo é opcional
+  ✓ fluxo: inscrições viram canceladas
+  ✓ regra: cancelar libera o local no período
+  ✓ alternativa: cancela atividade sem cancelar o evento
+  ✓ erro: atividade realizada não cancela
+  ✓ permissão: organizador pode cancelar
+
+US07 — Consultar catálogo
+  ✓ fluxo: mostra data, horário, modalidade, local e vagas
+  ✓ regra: atividade cancelada não aparece
+  ✓ erro: informa quando não há resultado
+  ✓ ausência: atividade digital omite prédio e mapa
+  ✓ ausência: atividade digital mostra a modalidade no lugar
+
+US08 — Filtrar por tipo e/ou período
+  ✓ fluxo: filtra por tipo
+  ✓ ausência: sem filtro mostra o catálogo completo
+
+US09 — Detalhes do evento e atividades
+  ✓ fluxo: exibe descrição, data, local e vagas
+  ✓ alternativa: mostra prédio, sala e mapa
+  ✓ erro: avisa quando a atividade está cancelada
+  ✓ regra: sessões mostram data e situação próprias
+
+US10–US13 — Inscrição, fila, área pessoal e cancelamento
+  ✓ US10 inscreve com vaga
+  ✓ US10 bloqueia duplicidade
+  ✓ US10 bloqueia atividade encerrada
+  ✓ US11 fila preserva ordem e informa posição
+  ✓ US11 recusa fila desabilitada
+  ✓ US12 área pessoal lista com situação
+  ✓ US12 informa quando não há inscrição
+  ✓ US13 cancelamento libera vaga e promove a fila
+
+US14–US16 — Check-in e validação
+  ✓ US14 QR registra presença e horário
+  ✓ US14 alternativa: busca manual por RA existe
+  ✓ US15 NFC identifica pelo crachá
+  ✓ US14/15 recusa reutilização
+  ✓ US16 participante NÃO autovalida
+  ✓ US16 operador valida
+  ✓ US16 restrito a organizador e administrador
+
+US17–US19 — Certificados
+  ✓ US17 emite só para presença validada
+  ✓ US17 exige carga horária
+  ✓ US17 alternativa: regra explícita dispensa presença
+  ✓ US17 código único por certificado
+  ✓ US18 aluno acessa e imprime em PDF
+  ✓ US19 conferência por código funciona
+  ✓ US19 código inexistente é recusado
+  ✓ US19 restrito à organização
+  ✓ US18 download de PDF implementado
+  ✓ US17 palestrantes recebem certificado
+  ✓ US17 emissão automática após encerramento
+  ✓ US19 organizador pode conferir
+
+US20–US22 — AC, APO e voluntariado
+  ✓ US20 vincula automaticamente à presença
+  ✓ US20 lançamento manual existe
+  ✓ US20 alerta quando não há presença
+  ✓ US20 mantém pendente até a regra ser definida
+  ✓ US20 separa AC de APO
+  ✓ US21 aluno consulta o extrato
+  ✓ US22 registro em lote
+  ✓ US22 aceita professores
+  ✓ US22 horas opcionais
+  ✓ US22 bloqueia evento desabilitado
+  ✓ US22 campo no modal de evento
+  ✓ US22 botão na página de inscrições
+  ✓ US22 horas do voluntário nascem pendentes
+  ✓ US22 professor valida as horas do voluntário
+  ✓ US22 aluno é avisado e o aviso abre o extrato
+  ✓ US22 aluno voluntário vê o vínculo no evento
+  ✓ US22 gestão lista voluntários e valida horas
+
+US23 — Registrar fotos do evento
+  ✓ fluxo: anexa e associa ao evento/atividade
+  ✓ ausência: associação obrigatória, legenda opcional
+  ✓ erro: só aceita imagem
+  ✓ regra: cita as regras institucionais de imagem
+  ✓ regra: evidência fica ligada ao evento
+
+US24–US25 — Atividade digital e liberação do link
+  ✓ US24 exige link em digital
+  ✓ US24 permite sem limite de vagas
+  ✓ US25 regra de tempo por atividade
+  ✓ US25 liberação manual pelo organizador
+  ✓ US25 não inscrito não vê o link
+
+US26 — Indicadores e dashboards
+  ✓ mostra a contagem "Eventos"
+  ✓ mostra a contagem "Inscritos"
+  ✓ mostra a contagem "Presentes"
+  ✓ mostra a contagem "Vagas oferecidas"
+  ✓ mostra a contagem "Em fila de espera"
+  ✓ mostra a contagem "Certificados"
+  ✓ ausência: indicadores zerados aparecem, não somem
+  ✓ alternativa: recorte por evento
+  ✓ permissão: restrito ao Administrador
+
+US27 — Histórico de eventos realizados
+  ✓ fluxo: consolida participantes, presença e certificados
+  ✓ fluxo: inclui voluntários e evidências
+  ✓ alternativa: filtra por evento, tipo e período
+  ✓ erro: informa quando não há evento no período
+  ✓ permissão: restrito ao Administrador
+
+=======================================
+141 critérios atendidos, 0 pendentes
