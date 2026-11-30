@@ -48,9 +48,10 @@ t('as consultas existentes enxergam as inscrições mapeadas',
 
 /* cliente Supabase simulado */
 const chamadas = [];
-let respostaRpc = null, linhasBanco = payload.inscricao;
+const recusaPermissao = { ok: false, rn: 'PERM', msg: 'Operação não autorizada.' };
+let respostaRpc = null, erroRpc = null, linhasBanco = payload.inscricao;
 globalThis.supabaseClient = {
-  rpc: async (nome, args) => { chamadas.push([nome, args]); return { data: respostaRpc, error: null }; },
+  rpc: async (nome, args) => { chamadas.push([nome, args]); return { data: respostaRpc, error: erroRpc }; },
   auth: { getUser: async () => ({ data: { user: { id: 'auth-u2' } } }) },
   from: tabela => ({ select: () => ({
     eq: async () => ({ data: linhasBanco, error: null }),
@@ -64,34 +65,41 @@ globalThis.supabaseClient = {
   respostaRpc = { ok: false, rn: 'RN06', msg: 'Você já possui uma inscrição ativa nesta atividade.' };
   DB.state().sessaoId = 'U5';
   let r = await DB.inscreverRemoto('A1', 'U5');
-  t('inscrever envia ao banco quem está operando (p_ator)', chamadas[0][1].p_ator === 'uu5', JSON.stringify(chamadas[0]));
+  t('inscrever usa a sessão e omite p_ator', !Object.hasOwn(chamadas[0][1], 'p_ator'), JSON.stringify(chamadas[0]));
   t('inscrever chama a função do banco com UUIDs', chamadas[0][0] === 'inscrever' && chamadas[0][1].p_atividade === 'ua1' && chamadas[0][1].p_usuario === 'uu5', JSON.stringify(chamadas[0]));
   t('recusa do banco (duplicidade) chega à tela e não gera aviso', !r.ok && r.rn === 'RN06' && DB.state().avisos.length === 0);
 
   const avisosAntes = DB.state().avisos.length;
-  respostaRpc = { ok: true, tipo: 'espera', inscricao_id: 'ui2', posicao: 1, msg: 'Atividade lotada — você entrou na fila de espera na posição 1.' };
+  respostaRpc = recusaPermissao;
   let n0 = chamadas.length;
   r = await DB.inscreverRemoto('A1', 'U6');
-  t('aluno não inscreve outra pessoa (nem chega ao banco)', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  t('inscrição de outra pessoa propaga a recusa da RPC', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 1);
   DB.state().sessaoId = null;
+  respostaRpc = null;
+  erroRpc = { code: '42501', message: 'permission denied' };
   r = await DB.inscreverRemoto('A1', 'U6');
-  t('sem sessão, não inscreve', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  t('sem sessão, negação de EXECUTE chega como PERM', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 2);
+  t('inscrições recusadas não geram avisos', DB.state().avisos.length === avisosAntes);
+  erroRpc = null;
+  respostaRpc = { ok: true, tipo: 'espera', inscricao_id: 'ui2', posicao: 1, msg: 'Entrada na fila confirmada.' };
   DB.state().sessaoId = 'U6';
   r = await DB.inscreverRemoto('A1', 'U6');
   t('fila: devolve tipo e posição do banco', r.ok && r.tipo === 'espera' && r.posicao === 1);
-  t('fila: avisa o aluno', DB.state().avisos.length === avisosAntes + 1 && DB.state().avisos[0].tipo === 'fila');
+  t('fila: avisa o aluno', DB.state().avisos.length === avisosAntes + 1 && DB.state().avisos[0].tipo === 'fila' && DB.state().avisos[0].usuarioId === 'U6');
 
   // cancelamento com promoção
   linhasBanco = [
     Object.assign({}, payload.inscricao[0], { status: 'cancelada', posicao: null }),
     Object.assign({}, payload.inscricao[1], { status: 'confirmada', posicao: null, promovida_em: '2026-10-02T10:00:00Z', reconfirmacao_pendente: false })
   ];
-  respostaRpc = { ok: true, msg: 'Inscrição cancelada.', promovido_id: 'ui2', promovido_usuario_id: 'uu6' };
+  respostaRpc = recusaPermissao;
   n0 = chamadas.length;
   r = await DB.cancelarRemoto('ui1', 'participante');      // ui1 é da Isadora; sessão é do Lucas
-  t('aluno não cancela inscrição de outro', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  t('cancelamento de inscrição alheia propaga a recusa da RPC', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 1);
   r = await DB.promoverRemoto('I9');
-  t('aluno não promove da fila', !r.ok && r.rn === 'PERM' && chamadas.length === n0);
+  t('promoção por aluno propaga a recusa da RPC', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 2);
+  t('cancelamento e promoção recusados não geram avisos', DB.state().avisos.length === avisosAntes + 1);
+  respostaRpc = { ok: true, msg: 'Inscrição cancelada.', promovido_id: 'ui2', promovido_usuario_id: 'uu6' };
   DB.state().sessaoId = 'U5';
   r = await DB.cancelarRemoto('ui1', 'participante');
   t('cancelar envia a origem e o UUID', chamadas.at(-1)[0] === 'cancelar_inscricao' && chamadas.at(-1)[1].p_inscricao === 'ui1' && chamadas.at(-1)[1].p_origem === 'participante');
@@ -102,7 +110,7 @@ globalThis.supabaseClient = {
   // presença registrada bloqueia antes de chamar o banco
   DB.state().presencas.push({ id: 'P1', atividadeId: 'A1', usuarioId: 'U6', horario: '2026-10-05T19:00', validada: true, metodo: 'nfc' });
   const n = chamadas.length;
-  r = await DB.cancelarRemoto('ui2', 'participante');
+  r = await DB.cancelarRemoto('I9', 'participante');
   t('com presença registrada, não chama o banco', !r.ok && chamadas.length === n);
 
   // reconfirmação pendente criada localmente vai para o banco

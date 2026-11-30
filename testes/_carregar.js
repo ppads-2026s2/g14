@@ -25,9 +25,11 @@ var ARQUIVOS_DOMINIO = [
   'js/dominio/relatorios.js'
 ];
 var ARQUIVOS_INTERFACE = [
+  'js/infra/evidencias-remoto.js',
   'js/ui/ui.js',
   'js/ui/certificado-pdf.js',
   'js/ui/ajudantes.js',
+  'js/ui/materiais.js',
   'js/ui/leitor-checkin.js',
   'js/views/registro.js',
   'js/views/participante/catalogo.js',

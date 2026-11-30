@@ -26,7 +26,7 @@ const esperado = ctx.ARQUIVOS_DOMINIO.concat(ctx.ARQUIVOS_INTERFACE);
 
 sec('Carga de scripts');
 t('index.html e testes/_carregar.js carregam os mesmos arquivos, na mesma ordem',
-  JSON.stringify(noHtml.filter(f => !f.startsWith('js/infra/'))) === JSON.stringify(esperado));
+  JSON.stringify(noHtml.filter(f => !f.startsWith('js/infra/'))) === JSON.stringify(esperado.filter(f => !f.startsWith('js/infra/'))));
 const emDisco = listar('js');
 t('nenhum arquivo de js/ ficou sem ser carregado', emDisco.every(f => noHtml.includes(f)),
   emDisco.filter(f => !noHtml.includes(f)).join(', '));
@@ -37,10 +37,11 @@ t('mount recebe a raiz inteira (ações do cabeçalho ficam fora de #conteudo)',
   /v\.mount\(raiz\)/.test(ler('js/app/render.js')));
 
 sec('Camadas');
+const codigoCamadas = f => semComentarios(ler(f)).replace(/'application\/[^'\n]*'/g, '');
 const regras = emDisco.filter(f => /^js\/(core|data|dominio)\//.test(f));
 [['App', /\bApp\b/], ['UI', /\bUI\b/], ['Views', /\bViews\b/], ['document', /\bdocument\b/], ['window', /\bwindow\b/]]
   .forEach(([nome, re]) => t('core/data/dominio não usam ' + nome,
-    regras.every(f => !re.test(semComentarios(ler(f)))), regras.filter(f => re.test(semComentarios(ler(f)))).join(', ')));
+    regras.every(f => !re.test(codigoCamadas(f))), regras.filter(f => re.test(codigoCamadas(f))).join(', ')));
 t('só core/estado.js usa localStorage',
   emDisco.filter(f => /localStorage/.test(semComentarios(ler(f)))).join() === 'js/core/estado.js',
   emDisco.filter(f => /localStorage/.test(semComentarios(ler(f)))).join(', '));

@@ -33,6 +33,9 @@
 
   async function chamar(funcao, args) {
     const { data, error } = await supabaseClient.rpc(funcao, args);
+    if (error?.code === '42501') {
+      return { ok: false, rn: 'PERM', msg: 'Você não tem permissão para concluir a operação.' };
+    }
     if (error) return { ok: false, msg: 'Não foi possível concluir a operação: ' + error.message };
     return data || { ok: false, msg: 'Resposta vazia do servidor.' };
   }

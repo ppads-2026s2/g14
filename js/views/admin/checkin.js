@@ -213,7 +213,6 @@ Views.admin_checkin = function () {
 
       /* Leitura do QR Code pela câmera do organizador */
       LeitorCheckin.ligar(root, { campo, executar });
-
       /* Cadastro de participantes sem inscrição */
       const formAvulso = UI.$('#ckFormAvulso', root);
 
