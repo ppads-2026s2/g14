@@ -3,7 +3,7 @@
 -- Origem: definições atuais consultadas via pg_get_functiondef no Supabase.
 -- NÃO execute diretamente em produção sem backup e validação em projeto de teste.
 -- Mantém as assinaturas e as regras de negócio; exige Supabase Auth para operar.
--- Protege RPCs de inscrição e INSERT em evento/atividade/evento_organizador/local/bloqueio_local.
+-- Protege RPCs e INSERT administrativo, além de UPDATE e DELETE em locais e bloqueios.
 -- NÃO resolve leitura pública de usuario/inscricao, sincronização client-side
 -- genérica, demais privilégios/tabelas nem a auditoria completa de presença.
 -- O parâmetro p_agora é ignorado para validação de prazo (usa NOW() do servidor).
@@ -135,88 +135,91 @@ $$;
 -- As cinco definições abaixo preservam os locks, filas e regras da versão atual
 -- e trocam as checagens vulneráveis pelo usuário obtido do Supabase Auth.
 
--- Nesta etapa não pode continuar permitido criar vínculos de organizador
--- anonimamente, pois isso burlaria o escopo de eventos das RPCs.
--- Outros INSERT/ALL permissivos não auditados precisam ser revisados antes.
+-- Audita as políticas de escrita antes de alterar RLS e permissões.
+lock table public.evento, public.atividade, public.evento_organizador,
+  public.local, public.bloqueio_local in access exclusive mode;
+
 do $policyguard$
+declare
+  politica record;
+  tabela text;
+  eh_local boolean;
+  professor text := 'exists (select 1 from public.usuario u
+    where u.auth_user_id = (select auth.uid()) and u.perfil = ''professor'')';
 begin
-  if exists (
-    select 1 from pg_policies p
-    where p.schemaname = 'public'
-      and p.tablename in ('evento', 'atividade', 'evento_organizador', 'local', 'bloqueio_local')
-      and p.cmd in ('INSERT', 'ALL')
-      and not (
-        (p.tablename = 'evento' and p.policyname = 'Permitir insert em evento')
-        or (p.tablename = 'atividade' and p.policyname = 'Permitir insert em atividade')
-        or (p.tablename = 'evento_organizador' and p.policyname = 'Permitir insert em evento')
-        or (p.tablename = 'local' and p.policyname = 'Permitir insert em atividade')
-        or (p.tablename = 'bloqueio_local' and p.policyname = 'Permitir insert em atividade')
-        or p.policyname in (
-          'ppads_evento_insert_professor',
-          'ppads_atividade_insert_professor',
-          'ppads_evento_organizador_insert_professor',
-          'ppads_local_insert_professor',
-          'ppads_bloqueio_local_insert_professor'
-        )
-      )
-  ) then
-    raise exception 'PPADS: outras políticas INSERT/ALL identificadas; revisar antes de aplicar.';
-  end if;
+  for politica in
+    select * from pg_policies
+    where schemaname = 'public'
+      and tablename in ('evento', 'atividade', 'evento_organizador', 'local', 'bloqueio_local')
+      and (cmd in ('INSERT', 'ALL') or
+        (tablename in ('local', 'bloqueio_local') and cmd in ('UPDATE', 'DELETE')))
+  loop
+    eh_local := politica.tablename in ('local', 'bloqueio_local');
+    if not eh_local and politica.cmd = 'INSERT'
+       and politica.roles = array['authenticated']::name[] and politica.with_check is not null
+       and politica.policyname in ('ppads_' || politica.tablename || '_insercao',
+                                  'ppads_' || politica.tablename || '_insert_professor',
+                                  'ppads_' || politica.tablename || '_insert_guard') then
+      continue;
+    end if;
+
+    if politica.permissive = 'PERMISSIVE' and politica.roles = array['public']::name[]
+       and (
+         (politica.cmd = 'INSERT' and politica.qual is null and politica.with_check = 'true'
+           and (politica.policyname = case when politica.tablename in ('evento','evento_organizador')
+                  then 'Permitir insert em evento' else 'Permitir insert em atividade' end
+                or (eh_local and politica.policyname = politica.tablename || '_insercao')))
+         or (eh_local and politica.cmd = 'UPDATE' and politica.qual = 'true'
+           and coalesce(politica.with_check, 'true') = 'true'
+           and politica.policyname = politica.tablename || '_atualizacao')
+         or (eh_local and politica.cmd = 'DELETE' and politica.qual = 'true'
+           and politica.with_check is null and politica.policyname = politica.tablename || '_exclusao')
+       ) then
+      execute format('drop policy %I on public.%I', politica.policyname, politica.tablename);
+      continue;
+    end if;
+
+    if eh_local and politica.roles = array['authenticated']::name[]
+       and politica.policyname = 'ppads_' || politica.tablename || '_' || lower(politica.cmd) || '_professor'
+       and politica.cmd in ('INSERT', 'UPDATE', 'DELETE') then
+      execute format('drop policy %I on public.%I', politica.policyname, politica.tablename);
+      continue;
+    end if;
+
+    raise exception 'PPADS: política de escrita não auditada: %.% (%).',
+      politica.tablename, politica.policyname, politica.cmd;
+  end loop;
+
+  foreach tabela in array array['evento', 'atividade', 'evento_organizador'] loop
+    execute format('alter table public.%I enable row level security', tabela);
+    execute format('drop policy if exists %I on public.%I', 'ppads_' || tabela || '_insert_guard', tabela);
+    if not exists (select 1 from pg_policies where schemaname = 'public'
+        and tablename = tabela and cmd = 'INSERT' and permissive = 'PERMISSIVE') then
+      execute format('create policy %I on public.%I for insert to authenticated with check (%s)',
+        'ppads_' || tabela || '_insert_professor', tabela, professor);
+    end if;
+    -- Combina o requisito de professor com os predicados preservados.
+    execute format('create policy %I on public.%I as restrictive for insert to authenticated with check (%s)',
+      'ppads_' || tabela || '_insert_guard', tabela, professor);
+  end loop;
+
+  foreach tabela in array array['local', 'bloqueio_local'] loop
+    execute format('alter table public.%I enable row level security', tabela);
+    execute format('create policy %I on public.%I for insert to authenticated with check (%s)',
+      'ppads_' || tabela || '_insert_professor', tabela, professor);
+    execute format('create policy %I on public.%I for update to authenticated using (%s) with check (%s)',
+      'ppads_' || tabela || '_update_professor', tabela, professor, professor);
+    execute format('create policy %I on public.%I for delete to authenticated using (%s)',
+      'ppads_' || tabela || '_delete_professor', tabela, professor);
+  end loop;
 end
 $policyguard$;
 
-alter table public.evento enable row level security;
-alter table public.atividade enable row level security;
-alter table public.evento_organizador enable row level security;
-alter table public.local enable row level security;
-alter table public.bloqueio_local enable row level security;
+revoke insert on public.evento, public.atividade, public.evento_organizador from public, anon;
+grant insert on public.evento, public.atividade, public.evento_organizador to authenticated;
+revoke insert, update, delete on public.local, public.bloqueio_local from public, anon;
+grant insert, update, delete on public.local, public.bloqueio_local to authenticated;
 
-drop policy if exists "Permitir insert em evento" on public.evento;
-drop policy if exists "Permitir insert em atividade" on public.atividade;
-drop policy if exists "Permitir insert em evento" on public.evento_organizador;
-drop policy if exists "Permitir insert em atividade" on public.local;
-drop policy if exists "Permitir insert em atividade" on public.bloqueio_local;
-drop policy if exists ppads_evento_insert_professor on public.evento;
-drop policy if exists ppads_atividade_insert_professor on public.atividade;
-drop policy if exists ppads_evento_organizador_insert_professor on public.evento_organizador;
-drop policy if exists ppads_local_insert_professor on public.local;
-drop policy if exists ppads_bloqueio_local_insert_professor on public.bloqueio_local;
-
--- O frontend já reserva a criação de eventos/atividades ao professor.
--- A alteração de membros da equipe também fica restrita ao professor.
-create policy ppads_evento_insert_professor on public.evento
-  for insert to authenticated with check (
-    exists (select 1 from public.usuario u
-            where u.auth_user_id = (select auth.uid()) and u.perfil = 'professor')
-  );
-create policy ppads_atividade_insert_professor on public.atividade
-  for insert to authenticated with check (
-    exists (select 1 from public.usuario u
-            where u.auth_user_id = (select auth.uid()) and u.perfil = 'professor')
-  );
-create policy ppads_evento_organizador_insert_professor on public.evento_organizador
-  for insert to authenticated with check (
-    exists (select 1 from public.usuario u
-            where u.auth_user_id = (select auth.uid()) and u.perfil = 'professor')
-  );
-
--- Gerenciamento de locais e bloqueios: perfil professor (permissoes.js: locais).
-create policy ppads_local_insert_professor on public.local
-  for insert to authenticated with check (
-    exists (select 1 from public.usuario u
-            where u.auth_user_id = (select auth.uid()) and u.perfil = 'professor')
-  );
-create policy ppads_bloqueio_local_insert_professor on public.bloqueio_local
-  for insert to authenticated with check (
-    exists (select 1 from public.usuario u
-            where u.auth_user_id = (select auth.uid()) and u.perfil = 'professor')
-  );
-
--- REVOKE a PUBLIC/anon e GRANT somente ao papel autenticado.
-revoke insert on public.evento, public.atividade, public.evento_organizador,
-                 public.local, public.bloqueio_local from public, anon;
-grant insert on public.evento, public.atividade, public.evento_organizador,
-                public.local, public.bloqueio_local to authenticated;
 CREATE OR REPLACE FUNCTION public.inscrever(p_atividade uuid, p_usuario uuid, p_agora timestamp with time zone DEFAULT now())
  RETURNS jsonb
  LANGUAGE plpgsql

@@ -55,6 +55,41 @@ RETURNS integer LANGUAGE sql SECURITY DEFINER AS $$ SELECT 0 $$;
 CREATE FUNCTION public.reconfirmar_inscricao(p_inscricao uuid, p_ator uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $$ SELECT '{}'::jsonb $$;
 
+-- Estado observado no Supabase, mais as políticas de atualização e exclusão legadas.
+CREATE SCHEMA ppads_seguranca_interna;
+GRANT USAGE ON SCHEMA auth, ppads_seguranca_interna TO authenticated;
+GRANT SELECT ON public.usuario TO authenticated;
+CREATE FUNCTION ppads_seguranca_interna.eh_professor() RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM public.usuario WHERE auth_user_id = auth.uid() AND perfil = 'professor')
+$$;
+ALTER TABLE public.evento ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.atividade ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.evento_organizador ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.local ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bloqueio_local ENABLE ROW LEVEL SECURITY;
+CREATE POLICY ppads_evento_insercao ON public.evento
+  FOR INSERT TO authenticated WITH CHECK (ppads_seguranca_interna.eh_professor());
+CREATE POLICY ppads_atividade_insercao ON public.atividade
+  FOR INSERT TO authenticated WITH CHECK (ppads_seguranca_interna.eh_professor());
+CREATE POLICY ppads_evento_organizador_insercao ON public.evento_organizador
+  FOR INSERT TO authenticated WITH CHECK (ppads_seguranca_interna.eh_professor()
+    AND EXISTS (SELECT 1 FROM public.usuario WHERE id = usuario_id AND perfil = 'organizador'));
+CREATE POLICY "Permitir insert em atividade" ON public.local FOR INSERT WITH CHECK (true);
+CREATE POLICY local_insercao ON public.local FOR INSERT WITH CHECK (true);
+CREATE POLICY "Permitir insert em atividade" ON public.bloqueio_local FOR INSERT WITH CHECK (true);
+CREATE POLICY bloqueio_local_insercao ON public.bloqueio_local FOR INSERT WITH CHECK (true);
+CREATE POLICY local_atualizacao ON public.local FOR UPDATE USING (true) WITH CHECK (true);
+CREATE POLICY local_exclusao ON public.local FOR DELETE USING (true);
+CREATE POLICY bloqueio_local_atualizacao ON public.bloqueio_local FOR UPDATE USING (true) WITH CHECK (true);
+CREATE POLICY bloqueio_local_exclusao ON public.bloqueio_local FOR DELETE USING (true);
+CREATE POLICY local_leitura ON public.local FOR SELECT USING (true);
+CREATE POLICY bloqueio_local_leitura ON public.bloqueio_local FOR SELECT USING (true);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.local, public.bloqueio_local TO PUBLIC;
+CREATE TEMP TABLE politicas_preservadas AS
+SELECT * FROM pg_policies WHERE schemaname = 'public'
+  AND policyname IN ('ppads_evento_insercao', 'ppads_atividade_insercao', 'ppads_evento_organizador_insercao');
+
 \ir ../supabase/migrations/20261122000001_proteger_rpcs_inscricao_auth.sql
 
 BEGIN;
@@ -76,6 +111,22 @@ FROM pg_proc
 WHERE pronamespace = 'public'::regnamespace AND proname IN
   ('inscrever','cancelar_inscricao','promover_inscricao','marcar_reconfirmacao','reconfirmar_inscricao');
 
+SELECT pg_temp.verificar(count(*) = 3 AND NOT EXISTS (
+    SELECT * FROM politicas_preservadas EXCEPT SELECT * FROM pg_policies
+  ), 'As três políticas existentes precisam ser preservadas com os predicados originais')
+FROM politicas_preservadas;
+SELECT pg_temp.verificar(NOT EXISTS (
+  SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+    AND tablename IN ('local', 'bloqueio_local') AND cmd <> 'SELECT'
+    AND roles <> array['authenticated']::name[]
+), 'Escrita não pode ficar aberta para PUBLIC');
+SELECT pg_temp.verificar(bool_and(
+  NOT has_table_privilege('anon', tabela, 'INSERT')
+  AND NOT has_table_privilege('anon', tabela, 'UPDATE')
+  AND NOT has_table_privilege('anon', tabela, 'DELETE')
+), 'Anon não pode escrever em local nem em bloqueio')
+FROM unnest(ARRAY['public.local', 'public.bloqueio_local']) AS tabela;
+
 INSERT INTO public.usuario VALUES
  (pg_temp.id(1),pg_temp.id(101),'aluno'), (pg_temp.id(2),pg_temp.id(102),'aluno'),
  (pg_temp.id(3),pg_temp.id(103),'professor'), (pg_temp.id(4),pg_temp.id(104),'organizador');
@@ -89,10 +140,35 @@ INSERT INTO public.inscricao(id,atividade_id,usuario_id,status) VALUES
  (pg_temp.id(31),pg_temp.id(11),pg_temp.id(2),'espera'),
  (pg_temp.id(32),pg_temp.id(12),pg_temp.id(2),'espera');
 
+INSERT INTO public.local VALUES (pg_temp.id(41));
+INSERT INTO public.bloqueio_local VALUES (pg_temp.id(41));
+
+CREATE FUNCTION pg_temp.verificar_locais(pode_escrever boolean) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  tabela text;
+  linhas bigint;
+BEGIN
+  FOREACH tabela IN ARRAY ARRAY['local', 'bloqueio_local'] LOOP
+    BEGIN
+      EXECUTE format('insert into public.%I values ($1)', tabela) USING pg_temp.id(42);
+      PERFORM pg_temp.verificar(pode_escrever, tabela || ': INSERT deveria ser recusado');
+    EXCEPTION WHEN insufficient_privilege THEN
+      PERFORM pg_temp.verificar(NOT pode_escrever, tabela || ': INSERT deveria ser permitido');
+    END;
+    EXECUTE format('update public.%I set id = id where id = $1', tabela) USING pg_temp.id(41);
+    GET DIAGNOSTICS linhas = ROW_COUNT;
+    PERFORM pg_temp.verificar(linhas = pode_escrever::int, tabela || ': autorização de UPDATE');
+    EXECUTE format('delete from public.%I where id = $1', tabela) USING pg_temp.id(41);
+    GET DIAGNOSTICS linhas = ROW_COUNT;
+    PERFORM pg_temp.verificar(linhas = pode_escrever::int, tabela || ': autorização de DELETE');
+  END LOOP;
+END $$;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.verificar(public.inscrever(pg_temp.id(11),pg_temp.id(1))->>'rn' = 'PERM',
   'Uma chamada sem identidade deve ser recusada');
 SELECT set_config('fixture.uid',pg_temp.id(101)::text,true);
+SELECT pg_temp.verificar_locais(false);
 SELECT pg_temp.verificar(public.inscrever(pg_temp.id(11),pg_temp.id(2))->>'rn' = 'PERM',
   'Aluno só pode se inscrever em nome próprio');
 SELECT pg_temp.verificar(public.cancelar_inscricao(pg_temp.id(31), p_ator => pg_temp.id(2))->>'rn' = 'PERM',
@@ -107,6 +183,7 @@ SELECT pg_temp.verificar(public.inscrever(pg_temp.id(11),pg_temp.id(1))->>'ok' =
   'Aluno pode se inscrever em nome próprio');
 
 SELECT set_config('fixture.uid',pg_temp.id(104)::text,true);
+SELECT pg_temp.verificar_locais(false);
 SELECT pg_temp.verificar(public.promover_inscricao(pg_temp.id(32))->>'rn' = 'PERM',
   'Organizador não pode promover em evento sem vínculo');
 DO $$
@@ -124,6 +201,17 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.verificar(public.promover_inscricao(pg_temp.id(31))->>'ok' = 'true',
   'Organizador pode operar no evento vinculado');
 SELECT set_config('fixture.uid',pg_temp.id(103)::text,true);
+SELECT pg_temp.verificar_locais(true);
+INSERT INTO public.evento_organizador VALUES (pg_temp.id(22),pg_temp.id(4));
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.evento_organizador VALUES (pg_temp.id(22),pg_temp.id(1));
+    RAISE EXCEPTION 'A política preservada deve recusar vínculo com aluno';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $$;
+
 SELECT pg_temp.verificar(public.marcar_reconfirmacao(ARRAY[pg_temp.id(31),pg_temp.id(32)]) = 2,
   'Professor mantém escopo global nas operações em lote');
 ROLLBACK;
