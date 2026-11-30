@@ -38,11 +38,13 @@
   }
 
   async function recarregarPresencas() {
+    const sessao = state().sessaoId;
     const { data: { user } = {}, error: authError } =
       await supabaseClient.auth.getUser();
 
-    if (authError || !user) {
-      state().presencas = [];
+    if (authError) throw new Error('Não foi possível verificar a sessão para carregar presenças.');
+    if (!user) {
+      limparPresencasRemotas();
       return [];
     }
 
@@ -62,6 +64,7 @@
       );
     }
 
+    if (sessao !== state().sessaoId) return [];
     const presencas = (data || [])
       .map(mapear)
       .filter(p =>
@@ -69,8 +72,12 @@
         (!p.usuarioId || DB.usuario(p.usuarioId))
       );
 
-    state().presencas = presencas;
+    state().presencas = (state().presencas || []).filter(p => !p.bancoId).concat(presencas);
     return presencas;
+  }
+
+  function limparPresencasRemotas() {
+    state().presencas = (state().presencas || []).filter(p => !p.bancoId);
   }
 
   async function chamar(funcao, params) {
@@ -96,6 +103,7 @@
         } catch (erro) {
           return {
             ...r,
+            listaAtualizada: false,
             msg: (r.msg || 'Operação realizada.') +
               ' O banco confirmou a operação, mas a lista não atualizou: ' +
               erro.message
@@ -116,22 +124,39 @@
   async function checkinRemoto(
     atividadeId, identificador, metodo, _operadorId, opts
   ) {
-    return chamar('registrar_presenca_inscrito', {
-      p_atividade: idBanco('atividade', atividadeId),
-      p_identificador: identificador,
+    const valor = String(identificador ?? '').trim();
+    if (!atividadeId || !valor || !['qr', 'nfc', 'manual'].includes(metodo)) {
+      return { ok: false, msg: 'Selecione a atividade e informe um identificador válido.' };
+    }
+    let atividadeBanco;
+    try { atividadeBanco = idBanco('atividade', atividadeId); }
+    catch (erro) { return { ok: false, msg: erro.message }; }
+    const r = await chamar('registrar_presenca_inscrito', {
+      p_atividade: atividadeBanco,
+      p_identificador: valor,
       p_metodo: metodo,
       p_ignorar_janela: !!opts?.ignorarJanela
     });
+    if (!r.ok) return r;
+    const presenca = r.listaAtualizada === false ? null : (state().presencas || [])
+      .find(p => p.bancoId && p.bancoId === r.presenca_id && p.atividadeId === atividadeId);
+    return { ...r, presenca, usuario: presenca ? DB.usuario(presenca.usuarioId) : null };
   }
 
   async function registrarParticipanteAvulsoRemoto(
     atividadeId, dados, _operadorId, opts
   ) {
+    const nome = String(dados?.nome || '').trim();
+    const email = String(dados?.email || '').trim();
+    const ra = String(dados?.ra || '').trim();
+    if (!atividadeId || !nome || (!email && !ra)) {
+      return { ok: false, msg: 'Selecione a atividade e informe nome e e-mail ou RA.' };
+    }
     return chamar('registrar_presenca_avulso', {
       p_atividade: idBanco('atividade', atividadeId),
-      p_nome: String(dados?.nome || ''),
-      p_email: dados?.email || null,
-      p_ra: dados?.ra || null,
+      p_nome: nome,
+      p_email: email || null,
+      p_ra: ra || null,
       p_ignorar_janela: !!opts?.ignorarJanela
     });
   }
@@ -156,6 +181,7 @@
 
   Object.assign(DB, {
     recarregarPresencas,
+    limparPresencasRemotas,
     checkinRemoto,
     registrarParticipanteAvulsoRemoto,
     validarPresencaRemota,

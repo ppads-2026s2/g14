@@ -45,12 +45,58 @@ const LeitorCheckin = (function () {
       if (token !== ativo) await parar();
     } catch (erro) {
       await parar();
-      if (erro && erro.name === 'NotAllowedError') {
+      // html5-qrcode rejeita com texto (não com Error), então testamos a string.
+      if (/NotAllowed|Permission/i.test(String((erro && erro.name) || '') + ' ' + String(erro))) {
         throw new Error('Permissão de câmera negada. Libere o acesso nas configurações do navegador.');
       }
-      throw new Error('Não foi possível iniciar a câmera: ' + (erro.message || String(erro)));
+      throw new Error('Não foi possível iniciar a câmera: ' + ((erro && erro.message) || String(erro)));
     }
   }
 
-  return { iniciarCamera, parar };
+  /* Liga os botões da tela de check-in (modo QR) à câmera. */
+  function ligar(root, { campo, executar }) {
+    const abrir = UI.$('#ckAbrirCamera', root);
+    const fechar = UI.$('#ckPararCamera', root);
+    const quadro = UI.$('#ckCamera', root);
+    const status = UI.$('#ckCameraStatus', root);
+    if (!abrir || !fechar || !quadro || !status) return;
+
+    const repouso = (msg) => {
+      quadro.style.display = 'none';
+      fechar.style.display = 'none';
+      abrir.style.display = 'block';
+      abrir.disabled = false;
+      status.textContent = msg;
+    };
+
+    abrir.onclick = async () => {
+      abrir.disabled = true;
+      status.textContent = 'Solicitando acesso à câmera…';
+      quadro.style.display = 'block';
+      try {
+        await iniciarCamera('ckCamera', codigo => {
+          if (!quadro.isConnected) return;
+          // A câmera já parou: volta ao estado inicial para permitir nova leitura.
+          repouso('QR lido. Veja o resultado abaixo; toque em "Ler QR" para a próxima pessoa.');
+          if (campo) campo.value = codigo;
+          executar(codigo);
+        });
+        if (fechar.isConnected) {
+          abrir.style.display = 'none';
+          fechar.style.display = 'block';
+          status.textContent = 'Aponte a câmera para o QR do participante.';
+        }
+      } catch (erro) {
+        repouso(erro.message);
+        UI.toast('Não foi possível iniciar a câmera', 'warn', erro.message);
+      }
+    };
+
+    fechar.onclick = async () => {
+      await parar();
+      repouso('Câmera desativada.');
+    };
+  }
+
+  return { iniciarCamera, parar, ligar };
 })();

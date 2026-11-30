@@ -18,6 +18,7 @@ Views.atividade = function (params) {
       const rest = DB.vagasRestantes(a);
       const c = UI.cat(a.categoria), m = UI.mod(a.modalidade);
       const acesso = DB.linkLiberado(a);   // US25 — regra definida pelo organizador
+      const vol = App.usuario ? DB.voluntarioDe(a.eventoId, App.usuario.id) : null;
 
       let h = '<div class="grid g-2-1">';
 
@@ -57,6 +58,8 @@ Views.atividade = function (params) {
       }
       if (a.modalidade !== 'digital' && loc) h += '<div class="divider"></div>' + mapaCampus(loc);
       h += '</div></div>';
+      /* materiais publicados desta atividade */
+      h += cartaoMateriais('Materiais da atividade', DB.materiaisDaAtividade(a.id, true), DB.materiaisCarregados(App.usuario));
       h += '</div>';
 
       /* coluna lateral — inscrição */
@@ -94,7 +97,7 @@ Views.atividade = function (params) {
           h += '<div class="divider"></div>' +
             UI.alerta(pres.validada ? 'ok' : 'warn',
               pres.validada
-                ? 'Presença confirmada às <b>' + DB.fmtHora(pres.horario) + '</b> pela ' + (pres.metodo === 'nfc' ? 'carteirinha' : pres.metodo.toUpperCase()) + '.'
+                ? 'Presença confirmada às <b>' + DB.fmtHora(pres.horario) + '</b> pela ' + (pres.metodo === 'nfc' ? 'carteirinha' : (pres.metodo === 'ead' ? 'transmissão (EaD)' : pres.metodo.toUpperCase())) + '.'
                 : 'Presença registrada às <b>' + DB.fmtHora(pres.horario) + '</b>, <b>aguardando validação</b> do professor.');
           if (cert) h += '<a class="btn btn-dark btn-block" href="#/certificado/' + cert.id + '">Ver certificado</a>';
         }
@@ -115,10 +118,17 @@ Views.atividade = function (params) {
       }
       h += '</div></div>';
 
+      /* US22 — o aluno voluntário vê o vínculo logo abaixo da área de inscrição. */
+      if (vol) h += cardVoluntario(vol);
+      /* participação EaD — transmissão pela TV Mackenzie no YouTube */
+      h += blocoParticipacaoEad(a);
+
       h += '</div></div>';
       return h;
     },
     mount: function (root) {
+      garantirMateriais();
+      ligarMateriais(root);
       const bi = UI.$('[data-inscrever]', root);
       if (bi) bi.onclick = async () => {
         bi.disabled = true;                       // evita duplo clique enquanto o banco responde
@@ -130,7 +140,8 @@ Views.atividade = function (params) {
         App.render();
       };
       ligarReconfirmacao(root);
-      const bp = UI.$('[data-confirmar-presenca]', root);
+      ligarParticipacaoEad(root);
+      const bp =UI.$('[data-confirmar-presenca]', root);
       if (bp) bp.onclick = () => abrirConfirmacaoPresenca(bp.dataset.confirmarPresenca);
       const bc = UI.$('[data-cancelar]', root);
       if (bc) bc.onclick = () => UI.confirmar('Cancelar inscrição',

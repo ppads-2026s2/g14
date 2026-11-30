@@ -26,12 +26,41 @@ const UI = (function () {
     setTimeout(() => { t.style.transition = 'opacity .25s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 260); }, 4200);
   }
 
-  async function persistirSupabase() {
+  let avisoPersistencia = null;
+  let tentativaPendente = null;
+
+  function limparAvisoPersistencia() {
+    tentativaPendente = null;
+    avisoPersistencia?.remove();
+    avisoPersistencia = null;
+  }
+
+  async function persistirSupabase(tentarNovamente = false) {
+    const tentativa = tentarNovamente ? DB.tentarPersistencia() : DB.aguardarPersistencia();
+    tentativaPendente = tentativa;
     try {
-      await DB.aguardarPersistencia();
+      const resultado = await tentativa;
+      if (!resultado?.confirmado) throw new Error('Verifique sua sessão e as permissões do seu perfil.');
+      if (tentativaPendente === tentativa) limparAvisoPersistencia();
       return true;
     } catch (e) {
-      toast('Não foi possível salvar no Supabase.', 'danger', e && e.message ? e.message : 'Confira a conexão e as permissões das tabelas.');
+      if (tentativaPendente !== tentativa) return false;
+      avisoPersistencia?.remove();
+      const aviso = document.createElement('div');
+      aviso.className = 'toasts';
+      aviso.setAttribute('role', 'status');
+      aviso.innerHTML = '<div class="toast danger"><span>Alterações pendentes de confirmação no Supabase.' +
+        '<span class="sub">' + esc(e.message) + '</span> ' +
+        '<button type="button" class="btn">Tentar novamente</button></span></div>';
+      aviso.querySelector('button').onclick = async (evento) => {
+        evento.currentTarget.disabled = true;
+        if (await persistirSupabase(true)) {
+          toast('Alterações confirmadas pelo Supabase.', 'ok');
+          if (typeof App !== 'undefined') App.render();
+        }
+      };
+      document.body.appendChild(aviso);
+      avisoPersistencia = aviso;
       return false;
     }
   }
@@ -93,7 +122,7 @@ const UI = (function () {
       qr.addData(codigo);
       qr.make();
       const px = Math.max(80, Math.min(320, Number(tamanho) || 168));
-      const svg = qr.createSvgTag(4, 4);
+      const svg = qr.createSvgTag(4, 16); // margem em px: 16 = 4 módulos (zona de silêncio da norma)
       return svg.replace('<svg ', '<svg class="qr" role="img" aria-label="QR Code do check-in" ' +
         'style="width:' + px + 'px;height:' + px + 'px;max-width:100%" ');
     } catch (erro) {
@@ -224,7 +253,7 @@ const UI = (function () {
     return Number.isNaN(data.getTime()) ? '' : data.toISOString();
   }
 
-  return { esc, $, $$, toast, persistirSupabase, modal, fecharModal, confirmar, qrSvg, hash,
+  return { esc, $, $$, toast, persistirSupabase, limparAvisoPersistencia, modal, fecharModal, confirmar, qrSvg, hash,
            badgeSituacao, badgeInscricao, cat, mod, CATEGORIAS, MODALIDADES,
            barraVagas, iniciais, vazio, alerta, local, optLocais, optEventos,
            optAtividades, optUsuarios, paraInput, paraInputData, dataCalendario, deInputDataHora };

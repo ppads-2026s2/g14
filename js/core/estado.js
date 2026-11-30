@@ -38,11 +38,8 @@
       delete snapshot[k];
     });
 
-    // Mantém as presenças no armazenamento local
-    // enquanto a integração ao Supabase não estiver pronta.
-    snapshot.presencas = Array.isArray(S.presencas)
-      ? S.presencas
-      : [];
+    // Presenças do Supabase são mantidas somente em memória.
+    snapshot.presencas = Array.isArray(S.presencas) ? S.presencas.filter(p => !p.bancoId) : [];
 
     try {
       localStorage.setItem(KEY, JSON.stringify(snapshot));
@@ -53,24 +50,35 @@
 
 
   function agendarSupabase() {
-    if (!DB.agendarGravacaoSupabase || gravacaoAgendada) return;
+    if (!DB.agendarGravacaoSupabase || gravacaoAgendada) return gravacaoPendente;
     gravacaoAgendada = true;
     gravacaoPendente = gravacaoPendente.catch(() => {}).then(() => Promise.resolve().then(() => {
       gravacaoAgendada = false;
       return DB.agendarGravacaoSupabase();
     }));
     gravacaoPendente.catch(e => {
-      gravacaoAgendada = false;
       console.error('Falha ao gravar alterações no Supabase:', e);
     });
+    return gravacaoPendente;
   }
 
-  function save() {
+  // Persiste apenas a sessão/preferências locais, sem iniciar gravação no banco.
+  // Usar para autenticação, logout e restauração da sessão.
+  function saveLocal() {
     if (!S) return;
     persistirLocal();
+  }
+  function save() {
+    if (!S) return;
+    saveLocal();
     agendarSupabase();
   }
-  function reset() { S = DB.seed(); estadoLegado = false; save(); return S; }
+  function reset(entidades) {
+    S = Object.assign(DB.seed(), entidades);
+    estadoLegado = false;
+    saveLocal();
+    return S;
+  }
   function state() { return S || load(); }
   function aguardarPersistencia() { return gravacaoPendente; }
   function temEstadoLegado() { return estadoLegado; }
@@ -82,7 +90,7 @@
   }
 
   Object.assign(DB, {
-    load, save, reset, state, log, aguardarPersistencia,
-    temEstadoLegado, marcarEstadoLegadoMigrado
+    load, save, saveLocal, reset, state, log, aguardarPersistencia,
+    tentarPersistencia: agendarSupabase, temEstadoLegado, marcarEstadoLegadoMigrado
   });
 })(DB);

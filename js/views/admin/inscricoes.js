@@ -15,12 +15,15 @@ Views.admin_inscricoes = function (params) {
            (App.pode('voluntarios') ? '<button class="btn" id="addVol">+ Inscrever voluntário</button>' : '') +
            (App.pode('certificados') ? '<button class="btn btn-dark" id="emitir">Emitir certificados</button>' : ''),
     html: function () {
-      const ins = DB.inscricoesDaAtividade(a.id);
+      const ins = DB.inscricoesVigentesDaAtividade(a.id);   // 1 linha por participante (sem cancelada antiga + nova)
       const fila = DB.naFila(a.id);
       const conf = ins.filter(i => i.status === 'confirmada' || i.status === 'concluida');
       const pres = DB.presencasDaAtividade(a.id);
       const pendentes = DB.presencasPendentes(a.id);
       const reconf = ins.filter(i => i.reconfirmacaoPendente);
+      const vols = DB.voluntariosDoEvento(a.eventoId);
+      const volPend = vols.filter(v => v.validada === false);
+      const volComHoras = volPend.filter(v => Number(v.horas || 0) > 0);
 
       let h = '<div class="grid g4" style="margin-bottom:18px">' +
         stat('Confirmados', conf.length, a.vagas === null ? 'sem limite de vagas' : 'de ' + a.vagas + ' vagas') +
@@ -79,6 +82,37 @@ Views.admin_inscricoes = function (params) {
       }
       h += '</div></div>';
 
+      /* US22 — horas do voluntariado aguardam validação, como a presença. */
+      h += '<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Voluntários do evento</h2>' +
+        '<div class="sub">' + vols.length + ' voluntário(s)' +
+          (volComHoras.length ? ' · ' + volComHoras.length + ' com horas a validar'
+            : (volPend.length ? ' · ' + volPend.length + ' sem horas informadas'
+              : (vols.length ? ' · horas em dia' : ''))) + '</div></div>' +
+        '<div class="right">' +
+          (volComHoras.length ? '<button class="btn btn-sm btn-dark" id="valVolTodas">Validar todas as horas</button>' : '') +
+        '</div></div><div class="card-body tight">';
+      if (!vols.length) h += UI.vazio('🤝', 'Nenhum voluntário registrado', 'Use “Inscrever voluntário” para adicionar.');
+      else {
+        h += '<div class="table-wrap"><table><thead><tr><th>Voluntário</th><th>Função / atividade</th>' +
+          '<th class="num">Horas</th><th>Situação</th><th></th></tr></thead><tbody>';
+        vols.forEach(v => {
+          const u = DB.usuario(v.usuarioId);
+          const atv = v.atividadeId ? DB.atividade(v.atividadeId) : null;
+          h += '<tr><td style="font-weight:600">' + E(u ? u.nome : '—') +
+            '<div class="sub">' + E(u ? (u.ra ? 'RA ' + u.ra : u.email) : '') + '</div></td>' +
+            '<td>' + E(v.funcao) + (atv ? '<div class="sub">' + E(atv.titulo) + '</div>' : '') + '</td>' +
+            '<td class="num">' + (Number(v.horas || 0) ? v.horas + 'h' : '<span class="badge warn">a informar</span>') + '</td>' +
+            '<td>' + badgeVoluntario(v) + '</td>' +
+            '<td class="nowrap" style="text-align:right">' +
+              (Number(v.horas || 0) && v.validada === false
+                ? '<button class="btn btn-sm btn-primary" data-valvol="' + v.id + '">Validar horas</button> ' : '') +
+              '<button class="btn btn-sm" data-edvol="' + v.id + '">Editar</button>' +
+            '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      }
+      h += '</div></div>';
+
       h += '<div class="card"><div class="card-head"><h2>Fila de espera</h2></div><div class="card-body tight">';
       if (!fila.length) h += UI.vazio('⏳', 'Fila vazia');
       else {
@@ -113,24 +147,63 @@ Views.admin_inscricoes = function (params) {
         if (!r.ok) { App.render(); return UI.toast(r.msg, 'danger'); }
         UI.toast(DB.usuario(alvo.usuarioId).nome + ' promovido para confirmado.', 'ok'); App.render();
       });
-      UI.$$('[data-pres]', root).forEach(b => b.onclick = () => {
+      UI.$$('[data-pres]', root).forEach(b => b.onclick = async () => {
         const u = DB.usuario(b.dataset.pres);
-        // o professor pode registrar manualmente mesmo fora da janela (operação de exceção)
-        const r = DB.checkin(a.id, u.ra || u.cracha, u.ra ? 'manual' : 'nfc', App.usuario.id,
-          { ignorarJanela: true, origem: 'operador' });
-        UI.toast(r.msg, r.ok ? 'ok' : 'danger'); App.render();
+        if (b.disabled || !u || !App.usuario || !App.pode('presencas')) return;
+        b.disabled = true;
+        try {
+          const r = await DB.checkinRemoto(a.id, u.ra || u.cracha, u.ra ? 'manual' : 'nfc', App.usuario.id,
+            { ignorarJanela: App.usuario.perfil === 'professor' });
+          UI.toast(r.ok && !r.presenca ? 'O banco aceitou o registro, mas a presença ainda não está visível.' : r.msg,
+            r.ok ? (r.presenca ? 'ok' : 'warn') : 'danger');
+          if (r.ok) App.render();
+        } finally { b.disabled = false; }
       });
-      UI.$$('[data-valpres]', root).forEach(b => b.onclick = () => {
-        DB.validarPresenca(b.dataset.valpres, App.usuario.id);
-        UI.toast('Presença validada.', 'ok'); App.render();
+      UI.$$('[data-valpres]', root).forEach(b => b.onclick = async () => {
+        const p = DB.presencasDaAtividade(a.id).find(item => item.id === b.dataset.valpres);
+        if (!p || b.disabled) return;
+        b.disabled = true;
+        try {
+          const r = p.bancoId ? await DB.validarPresencaRemota(p.bancoId) : { ok: DB.validarPresenca(p.id, App.usuario.id) };
+          UI.toast(r.msg || (r.ok ? 'Presença validada.' : 'Validação recusada.'), r.ok ? 'ok' : 'danger');
+          if (r.ok) App.render();
+        } finally { b.disabled = false; }
       });
-      if (UI.$('#validarTodas', root)) UI.$('#validarTodas', root).onclick = () => {
-        const n = DB.validarTodasPresencas(a.id, App.usuario.id);
-        UI.toast(n + ' presença(s) validada(s).', 'ok'); App.render();
+      UI.$$('[data-valvol]', root).forEach(b => b.onclick = () => {
+        const v = DB.state().voluntarios.find(x => x.id === b.dataset.valvol);
+        if (DB.validarHorasVoluntario(b.dataset.valvol, App.usuario.id))
+          UI.toast('Horas de voluntariado validadas.', 'ok',
+            (v ? DB.usuario(v.usuarioId).nome : 'O aluno') + ' foi avisado.');
+        App.render();
+      });
+      if (UI.$('#valVolTodas', root)) UI.$('#valVolTodas', root).onclick = () => {
+        const n = DB.validarTodasHorasVoluntario(a.eventoId, App.usuario.id);
+        UI.toast(n + ' voluntário(s) com horas validadas.', 'ok'); App.render();
+      };
+      UI.$$('[data-edvol]', root).forEach(b => b.onclick = () =>
+        formVoluntario(DB.state().voluntarios.find(v => v.id === b.dataset.edvol)));
+      if (UI.$('#validarTodas', root)) UI.$('#validarTodas', root).onclick = async () => {
+        const pendentes = DB.presencasDaAtividade(a.id).filter(p => !p.validada);
+        if (pendentes.some(p => p.bancoId)) {
+          const r = await DB.validarTodasPresencasRemotas(a.id);
+          if (!r.ok) return UI.toast(r.msg || 'Validação recusada.', 'danger');
+          UI.toast(r.msg || 'Validação confirmada no Supabase.', 'ok');
+        }
+        const locais = pendentes.filter(p => !p.bancoId);
+        locais.forEach(p => DB.validarPresenca(p.id, App.usuario.id));
+        if (locais.length) UI.toast(locais.length + ' presença(s) local(is) validada(s).', 'ok');
+        App.render();
       };
       if (UI.$('#comunicar')) UI.$('#comunicar').onclick = () => formComunicado(a);
-      UI.$$('[data-rmpres]', root).forEach(b => b.onclick = () => {
-        DB.removerPresenca(b.dataset.rmpres); UI.toast('Presença removida.', 'warn'); App.render();
+      UI.$$('[data-rmpres]', root).forEach(b => b.onclick = async () => {
+        const p = DB.presencasDaAtividade(a.id).find(item => item.id === b.dataset.rmpres);
+        if (!p || b.disabled) return;
+        b.disabled = true;
+        try {
+          const r = p.bancoId ? await DB.removerPresencaRemota(p.bancoId) : { ok: DB.removerPresenca(p.id) };
+          UI.toast(r.msg || (r.ok ? 'Presença removida.' : 'Remoção recusada.'), r.ok ? 'warn' : 'danger');
+          if (r.ok) App.render();
+        } finally { b.disabled = false; }
       });
       if (UI.$('#emitir')) UI.$('#emitir').onclick = () => {
         const r = DB.emitirCertificados(a.id);

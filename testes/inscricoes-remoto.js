@@ -3,6 +3,7 @@
    node testes/_ambiente-node.js testes/inscricoes-remoto.js */
 load('testes/_carregar.js');
 carregarDominio();
+load('js/infra/sincronizacao-escritas.js');
 load('js/infra/sincronizacao.js');
 load('js/infra/inscricoes-remoto.js');
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
@@ -17,7 +18,7 @@ const payload = {
   usuario: [
     { id: 'uu5', legacy_id: 'U5', nome: 'Isadora', email: 'i@x', perfil: 'aluno' },
     { id: 'uu6', legacy_id: 'U6', nome: 'Lucas', email: 'l@x', perfil: 'aluno' },
-    { id: 'uu2', legacy_id: 'U2', nome: 'Cássia', email: 'c@x', perfil: 'professor' }
+    { id: 'uu2', legacy_id: 'U2', auth_user_id: 'auth-u2', nome: 'Cássia', email: 'c@x', perfil: 'professor' }
   ],
   local: [{ id: 'ul1', legacy_id: 'L1', nome: 'Aud', capacidade: 10, ativo: true, tipo: 'fisico' }],
   bloqueio_local: [],
@@ -47,30 +48,59 @@ t('as consultas existentes enxergam as inscrições mapeadas',
 
 /* cliente Supabase simulado */
 const chamadas = [];
-let respostaRpc = null, linhasBanco = payload.inscricao;
+const recusaPermissao = { ok: false, rn: 'PERM', msg: 'Operação não autorizada.' };
+let respostaRpc = null, erroRpc = null, linhasBanco = payload.inscricao;
 globalThis.supabaseClient = {
-  rpc: async (nome, args) => { chamadas.push([nome, args]); return { data: respostaRpc, error: null }; },
-  from: () => ({ select: () => ({ eq: async () => ({ data: linhasBanco, error: null }) }) })
+  rpc: async (nome, args) => { chamadas.push([nome, args]); return { data: respostaRpc, error: erroRpc }; },
+  auth: { getUser: async () => ({ data: { user: { id: 'auth-u2' } } }) },
+  from: tabela => ({ select: () => ({
+    eq: async () => ({ data: linhasBanco, error: null }),
+    then: resolve => Promise.resolve({ data: tabela === 'inscricao' ? linhasBanco : payload[tabela] }).then(resolve)
+  }) })
 };
 
 (async () => {
+  linhasBanco = payload.inscricao.map(i => Object.assign({}, i, { reconfirmacao_pendente: false }));
+  await DB.sincronizarSupabase();
   respostaRpc = { ok: false, rn: 'RN06', msg: 'Você já possui uma inscrição ativa nesta atividade.' };
+  DB.state().sessaoId = 'U5';
   let r = await DB.inscreverRemoto('A1', 'U5');
+  t('inscrever usa a sessão e omite p_ator', !Object.hasOwn(chamadas[0][1], 'p_ator'), JSON.stringify(chamadas[0]));
   t('inscrever chama a função do banco com UUIDs', chamadas[0][0] === 'inscrever' && chamadas[0][1].p_atividade === 'ua1' && chamadas[0][1].p_usuario === 'uu5', JSON.stringify(chamadas[0]));
   t('recusa do banco (duplicidade) chega à tela e não gera aviso', !r.ok && r.rn === 'RN06' && DB.state().avisos.length === 0);
 
   const avisosAntes = DB.state().avisos.length;
-  respostaRpc = { ok: true, tipo: 'espera', inscricao_id: 'ui2', posicao: 1, msg: 'Atividade lotada — você entrou na fila de espera na posição 1.' };
+  respostaRpc = recusaPermissao;
+  let n0 = chamadas.length;
+  r = await DB.inscreverRemoto('A1', 'U6');
+  t('inscrição de outra pessoa propaga a recusa da RPC', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 1);
+  DB.state().sessaoId = null;
+  respostaRpc = null;
+  erroRpc = { code: '42501', message: 'permission denied' };
+  r = await DB.inscreverRemoto('A1', 'U6');
+  t('sem sessão, negação de EXECUTE chega como PERM', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 2);
+  t('inscrições recusadas não geram avisos', DB.state().avisos.length === avisosAntes);
+  erroRpc = null;
+  respostaRpc = { ok: true, tipo: 'espera', inscricao_id: 'ui2', posicao: 1, msg: 'Entrada na fila confirmada.' };
+  DB.state().sessaoId = 'U6';
   r = await DB.inscreverRemoto('A1', 'U6');
   t('fila: devolve tipo e posição do banco', r.ok && r.tipo === 'espera' && r.posicao === 1);
-  t('fila: avisa o aluno', DB.state().avisos.length === avisosAntes + 1 && DB.state().avisos[0].tipo === 'fila');
+  t('fila: avisa o aluno', DB.state().avisos.length === avisosAntes + 1 && DB.state().avisos[0].tipo === 'fila' && DB.state().avisos[0].usuarioId === 'U6');
 
   // cancelamento com promoção
   linhasBanco = [
     Object.assign({}, payload.inscricao[0], { status: 'cancelada', posicao: null }),
-    Object.assign({}, payload.inscricao[1], { status: 'confirmada', posicao: null, promovida_em: '2026-10-02T10:00:00Z' })
+    Object.assign({}, payload.inscricao[1], { status: 'confirmada', posicao: null, promovida_em: '2026-10-02T10:00:00Z', reconfirmacao_pendente: false })
   ];
+  respostaRpc = recusaPermissao;
+  n0 = chamadas.length;
+  r = await DB.cancelarRemoto('ui1', 'participante');      // ui1 é da Isadora; sessão é do Lucas
+  t('cancelamento de inscrição alheia propaga a recusa da RPC', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 1);
+  r = await DB.promoverRemoto('I9');
+  t('promoção por aluno propaga a recusa da RPC', !r.ok && r.rn === 'PERM' && chamadas.length === n0 + 2);
+  t('cancelamento e promoção recusados não geram avisos', DB.state().avisos.length === avisosAntes + 1);
   respostaRpc = { ok: true, msg: 'Inscrição cancelada.', promovido_id: 'ui2', promovido_usuario_id: 'uu6' };
+  DB.state().sessaoId = 'U5';
   r = await DB.cancelarRemoto('ui1', 'participante');
   t('cancelar envia a origem e o UUID', chamadas.at(-1)[0] === 'cancelar_inscricao' && chamadas.at(-1)[1].p_inscricao === 'ui1' && chamadas.at(-1)[1].p_origem === 'participante');
   t('cancelar devolve o promovido', r.ok && r.promovido && r.promovido.usuarioId === 'U6' && r.promovido.status === 'confirmada');
@@ -80,16 +110,21 @@ globalThis.supabaseClient = {
   // presença registrada bloqueia antes de chamar o banco
   DB.state().presencas.push({ id: 'P1', atividadeId: 'A1', usuarioId: 'U6', horario: '2026-10-05T19:00', validada: true, metodo: 'nfc' });
   const n = chamadas.length;
-  r = await DB.cancelarRemoto('ui2', 'participante');
+  r = await DB.cancelarRemoto('I9', 'participante');
   t('com presença registrada, não chama o banco', !r.ok && chamadas.length === n);
 
   // reconfirmação pendente criada localmente vai para o banco
+  await DB.aguardarPersistencia();
   DB.state().presencas.length = 0;
   const alvo = DB.state().inscricoes.find(i => i.bancoId === 'ui2');
   alvo.reconfirmacaoPendente = true;
+  respostaRpc = 0;
+  const erro = await DB.agendarGravacaoSupabase().then(() => null, falha => falha);
+  t('RPC com zero linhas mantém a reconfirmação pendente', /não confirmou/.test(erro?.message));
   respostaRpc = 1;
-  await DB.agendarGravacaoSupabase().catch(() => {});
-  t('reconfirmação marcada localmente é enviada ao banco', chamadas.some(c => c[0] === 'marcar_reconfirmacao' && c[1].p_inscricoes.includes('ui2')));
+  await DB.agendarGravacaoSupabase();
+  t('reconfirmação marcada localmente é reenviada ao banco', chamadas.filter(c =>
+    c[0] === 'marcar_reconfirmacao' && c[1].p_inscricoes.includes('ui2')).length === 2);
 
   console.log('\n' + ok + ' aprovados, ' + falhas + ' falhas');
   process.exitCode = falhas ? 1 : 0;

@@ -6,21 +6,6 @@
    F01 — Tela de acesso: dois perfis
    ============================================================ */
 function telaLogin() {
-  const aluno = DB.usuario('U5');
-  const organizador = DB.usuario('U3');
-  const professor = DB.usuario('U2');
-
-  // usuário de exemplo ausente do banco: o cartão some em vez de derrubar a tela
-  const cartao = (u, rotulo, poderes) => !u ? '' :
-    '<button class="user-pick" data-entrar="' + u.id + '" style="align-items:flex-start;padding:15px">' +
-      '<span class="av">' + UI.iniciais(u.nome) + '</span>' +
-      '<span style="flex:1">' +
-        '<span class="nm" style="display:block">' + UI.esc(rotulo) + ' · ' + UI.esc(u.nome) + '</span>' +
-        '<span class="rl" style="display:block;margin-bottom:6px">' + UI.esc(u.cargo) + (u.ra ? ' · RA ' + UI.esc(u.ra) : '') + '</span>' +
-        poderes.map(p => '<span class="tag" style="margin:2px 4px 0 0">' + UI.esc(p) + '</span>').join('') +
-      '</span>' +
-      '<span class="go">→</span></button>';
-
   return '<div class="login-wrap">' +
     '<div class="login-hero">' +
       '<div style="display:flex;align-items:center;gap:11px;margin-bottom:26px">' +
@@ -38,11 +23,7 @@ function telaLogin() {
     '<div class="login-panel"><div class="inner">' +
       '<h1 style="margin-bottom:5px">Acessar o sistema</h1>' +
       '<p class="muted" style="margin-bottom:22px">Cada perfil vê apenas o que lhe compete.</p>' +
-      (aluno || organizador || professor ? '' : UI.alerta('warn', 'Não há usuários de exemplo no banco. Rode <b>supabase/seed_base.sql</b> no Supabase e recarregue.')) +
-      cartao(aluno, 'Aluna', ['Ver eventos', 'Inscrever-se', 'Apresentar carteirinha', 'Certificados']) +
-      cartao(organizador, 'Organizadora', ['Apoiar eventos', 'Validar presenças', 'Horas de AC', 'Voluntários', 'Fotos']) +
-      cartao(professor, 'Professora', ['Tudo do organizador', '+ criar eventos', '+ locais', '+ certificados', '+ relatórios']) +
-      '<details style="margin-top:20px"><summary class="txt-sub" style="cursor:pointer">Entrar com e-mail e senha</summary>' +
+      '<details open style="margin-top:20px"><summary class="txt-sub" style="cursor:pointer">Entrar com e-mail e senha</summary>' +
         '<div style="margin-top:12px">' +
           '<div id="logErro"></div>' +
           '<div class="field"><label>E-mail institucional</label>' +
@@ -50,7 +31,6 @@ function telaLogin() {
           '<div class="field"><label>Senha</label>' +
             '<input type="password" id="logSenha" placeholder="••••••••" autocomplete="current-password"></div>' +
           '<button class="btn btn-dark btn-block" id="logEntrar">Entrar</button>' +
-          '<p class="txt-sub" style="margin-top:9px">Senha de demonstração: <b>' + DB.SENHA_DEMO + '</b>.</p>' +
         '</div>' +
       '</details>' +
 
@@ -92,9 +72,6 @@ function telaLogin() {
 
         '</form>' +
       '</details>' +
-      '<details style="margin-top:8px"><summary class="txt-sub" style="cursor:pointer">Trocar rapidamente de aluno</summary>' +
-      '<div class="field" style="margin-top:10px"><select id="outroUsuario">' + UI.optUsuarios(null, 'aluno') + '</select></div>' +
-      '<button class="btn btn-block" id="entrarOutro">Entrar</button></details>' +
     '</div></div></div>';
 }
 
@@ -126,58 +103,8 @@ function montarSemPerfil(raiz) {
 }
 
 function montarLogin(raiz) {
-  
-  /* Seleção de perfis demonstrativos */
-  const selecionarDemo = (usuarioId) => {
-    const usuario = DB.usuario(usuarioId);
-    const campoEmail = raiz.querySelector('#logEmail');
-    const campoSenha = raiz.querySelector('#logSenha');
 
-    if (!usuario || !campoEmail || !campoSenha) return;
-
-    // Abre o formulário de login.
-    const painelLogin = campoEmail.closest('details');
-
-    if (painelLogin) {
-      painelLogin.open = true;
-    }
-
-    campoSenha.value = '';
-
-    // Somente contas vinculadas ao Supabase Auth
-    // podem ser utilizadas para autenticação.
-    if (usuario.authUserId) {
-      campoEmail.value = usuario.email;
-      campoSenha.focus();
-    } else {
-      campoEmail.value = '';
-
-      UI.toast(
-        'Este perfil demonstrativo ainda precisa de uma conta de acesso.',
-        'warn'
-      );
-
-      campoEmail.focus();
-    }
-  };
-
-  raiz.querySelectorAll('[data-entrar]').forEach(botao => {
-    botao.onclick = () => selecionarDemo(botao.dataset.entrar);
-  });
-
-  const bt = raiz.querySelector('#entrarOutro');
-
-  if (bt) {
-    bt.onclick = () => {
-      const seletor = raiz.querySelector('#outroUsuario');
-
-      if (seletor) {
-        selecionarDemo(seletor.value);
-      }
-    };
-  }
-  
-const entrar = async () => {
+  const entrar = async () => {
   const email = raiz.querySelector('#logEmail');
   const senha = raiz.querySelector('#logSenha');
   const botao = raiz.querySelector('#logEntrar');

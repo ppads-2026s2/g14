@@ -25,7 +25,7 @@ test('gera QR contendo exatamente o código de check-in informado', () => {
         make() { valores.push('make'); },
         createSvgTag(tamanho, margem) {
           assert.equal(tamanho, 4);
-          assert.equal(margem, 4);
+          assert.equal(margem, 16);
           return '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>';
         }
       };
@@ -113,4 +113,19 @@ test('informa quando o navegador não oferece a câmera', async () => {
   });
   const leitor = vm.runInContext('LeitorCheckin', cx);
   await assert.rejects(leitor.iniciarCamera('camera', () => {}), /não disponibilizou uma câmera/);
+});
+
+test('permissão negada (erro em texto, como o html5-qrcode devolve) vira mensagem amigável', async () => {
+  class Negado {
+    async start() { throw 'Error getting userMedia, error = NotAllowedError: Permission denied'; }
+    async stop() {}
+    async clear() {}
+  }
+  const cx = carregar('js/ui/leitor-checkin.js', {
+    window: { isSecureContext: true },
+    navigator: { mediaDevices: { getUserMedia() {} } },
+    Html5Qrcode: Negado
+  });
+  const leitor = vm.runInContext('LeitorCheckin', cx);
+  await assert.rejects(leitor.iniciarCamera('camera', () => {}), /Permissão de câmera negada/);
 });

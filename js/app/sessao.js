@@ -13,7 +13,8 @@ Object.assign(App, {
   async restaurarSessao() {
     this.usuario = null;
     DB.state().sessaoId = null;
-    DB.save();
+    DB.limparPresencasRemotas?.();
+    DB.saveLocal();
 
     const { data, error } = await supabaseClient.auth.getUser();
     if (error || !data?.user?.id) return null;
@@ -26,7 +27,14 @@ Object.assign(App, {
 
     this.usuario = usuario;
     DB.state().sessaoId = usuario.id;
-    DB.save();
+    DB.saveLocal();
+    if (DB.recarregarPresencas) {
+      try {
+        await DB.recarregarPresencas();
+      } catch (erro) {
+        UI.toast('Não foi possível carregar presenças do Supabase.', 'warn', erro.message);
+      }
+    }
     return usuario;
   },
 
@@ -76,7 +84,7 @@ Object.assign(App, {
 
       this.usuario = null;
       DB.state().sessaoId = null;
-      DB.save();
+      DB.saveLocal();
 
       return {
         ok: false,
@@ -84,7 +92,7 @@ Object.assign(App, {
       };
     }
   },
-  
+
   /** US01 — entrada por credenciais institucionais. */
 
   async entrar(uId) {
@@ -101,7 +109,7 @@ Object.assign(App, {
 
     this.usuario = usuario;
     DB.state().sessaoId = usuario.id;
-    DB.save();
+    DB.saveLocal();
 
     this.aba = null;
     this.alertaDispensado = {};
@@ -155,8 +163,10 @@ Object.assign(App, {
 
       this.usuario = null;
       DB.state().sessaoId = null;
-      DB.save();
+      DB.saveLocal();
 
+      DB.limparPresencasRemotas?.();
+      UI.limparAvisoPersistencia?.();
       this.alertaDispensado = {};
       this.render();
 

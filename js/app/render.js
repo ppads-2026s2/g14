@@ -32,8 +32,8 @@ Object.assign(App, {
     const conteudo = typeof v.html === 'function' ? v.html() : v.html;
     raiz.innerHTML = layout(conteudo, v);
 
-    const area = document.getElementById('conteudo');
-    if (v.mount) v.mount(area);
+    // Ações da tela (v.acoes) ficam no cabeçalho, fora de #conteudo: o mount precisa da raiz inteira.
+    if (v.mount) v.mount(raiz);
     ligarNavegacao(raiz);
     this.verificarPresenca();
 

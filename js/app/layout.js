@@ -41,8 +41,8 @@ function layout(conteudo, v) {
       '<div class="brand"><div class="mark"><div class="logo">FCI</div>' +
         '<div><div class="t1">Eventos &amp; Auditórios</div><div class="t2">Faculdade de Computação e Informática</div></div></div></div>' +
       '<nav class="nav">' + nav +
-        '<div class="nav-group"><span>Protótipo</span>' +
-        '<a href="#" id="btnReset"><span class="ico">↺</span>Restaurar demonstração</a></div>' +
+        //'<div class="nav-group"><span>Protótipo</span>' +
+        //'//<a href="#" id="btnReset"><span class="ico">↺</span>Restaurar demonstração</a></div>' +
       '</nav>' +
       '<div class="session"><div class="who"><div class="avatar">' + UI.iniciais(u.nome) + '</div>' +
         '<div><div class="nm">' + UI.esc(u.nome) + '</div><div class="rl">' + UI.esc(perfilRotulo) + '</div></div></div>' +
@@ -81,12 +81,13 @@ function ligarNavegacao(raiz) {
       async () => {
         try {
           // A restauração dos dados locais não pode forjar outro login.
-          DB.reset();
+          await DB.aguardarPersistencia().catch(() => {});
+          const { entidades } = await DB.sincronizarSupabase({ descartarPendencias: true });
+          DB.reset(entidades);
+          UI.limparAvisoPersistencia();
           App.usuario = null;
           DB.state().sessaoId = null;
-          DB.save();
-
-          await DB.sincronizarSupabase();
+          DB.saveLocal();
           await App.restaurarSessao();
           App.alertaDispensado = {};
           App.render();
@@ -98,7 +99,7 @@ function ligarNavegacao(raiz) {
         } catch (erro) {
           App.usuario = null;
           DB.state().sessaoId = null;
-          DB.save();
+          DB.saveLocal();
           App.render();
           UI.toast('Não foi possível restaurar e validar a sessão.', 'danger',
             erro && erro.message);

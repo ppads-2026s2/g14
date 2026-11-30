@@ -2,10 +2,16 @@
 (function (DB) {
   const tabelas = ['usuario', 'local', 'bloqueio_local', 'evento', 'atividade', 'evento_organizador'];
   const ids = Object.fromEntries(tabelas.slice(0, 5).map(t => [t, { porLegado: new Map(), porBanco: new Map() }]));
-  let baseRemota = null;
-  let ativa = false;
   const copia = x => JSON.parse(JSON.stringify(x));
   const legado = r => r.legacy_id || r.id;
+
+  // RLS sem política de UPDATE/DELETE: o upsert de uma linha existente cai no UPDATE.
+  function erroBanco(acao, tabela, error) {
+    const detalhe = (error && error.message) || 'erro desconhecido';
+    const dica = (error && error.code === '42501') || /row-level security/i.test(detalhe)
+      ? ' Rode supabase/migrations/20261122_politicas_escrita.sql no SQL Editor do Supabase.' : '';
+    return new Error('Falha ao ' + acao + ' ' + tabela + ': ' + detalhe + dica);
+  }
 
   function dataCalendario(valor) {
     if (!valor) return valor;
@@ -32,7 +38,21 @@
     return data ? instanteLocal(data + 'T23:59:59.999') : data;
   }
 
+  // Referências existentes no banco, mesmo quando o perfil está oculto pela RLS.
+  const usuariosReferenciadosNoBanco = new Set();
+
   function registrarIds(payload) {
+    usuariosReferenciadosNoBanco.clear();
+
+    (payload.evento || []).forEach(e => {
+      if (e.responsavel_id)
+        usuariosReferenciadosNoBanco.add(e.responsavel_id);
+    });
+
+    (payload.evento_organizador || []).forEach(eo => {
+      if (eo.usuario_id)
+        usuariosReferenciadosNoBanco.add(eo.usuario_id);
+    });
     ['usuario', 'local', 'bloqueio_local', 'evento', 'atividade'].forEach(t => {
       const mapa = ids[t]; mapa.porLegado.clear(); mapa.porBanco.clear();
       (payload[t] || []).forEach(r => {
@@ -46,8 +66,14 @@
     if (id === null || id === undefined || id === '') return null;
     const mapa = ids[tabela];
     const encontrado = mapa && (mapa.porLegado.get(id) || mapa.porLegado.get(String(id)));
-    if (!encontrado) throw new Error('Não foi possível relacionar ' + tabela + ' com o ID ' + id + '.');
-    return encontrado;
+    if (encontrado) return encontrado;
+
+    // Preserva somente referências recebidas do próprio Supabase.
+    // UUIDs desconhecidos continuam sendo recusados.
+    if (tabela === 'usuario' &&
+        usuariosReferenciadosNoBanco.has(id)) return id;
+
+    throw new Error('Não foi possível relacionar ' + tabela + ' com o ID ' + id + '.');
   }
   function idLegado(tabela, id) {
     if (id === null || id === undefined) return null;
@@ -175,172 +201,139 @@
     }[tabela](estado);
   }
 
-  function canon(rows) {
-    return (rows || []).map(r => Object.assign({}, r));
-  }
-  function chave(r) { return r.legacy_id || r.id; }
-  function assinatura(tabela, r) {
-    const padroesNulos = {
-      ativo: true, stricto: false, voluntariado_habilitado: false,
-      fila_habilitada: false, permite_cancelamento: true,
-      exige_presenca_para_certificado: true
-    };
-    return JSON.stringify(Object.keys(r).filter(k => k !== 'id' && k !== 'legacy_id').sort().reduce((a, k) => {
-      a[k] = tabela === 'evento' && (k === 'data_inicio' || k === 'data_fim')
-        ? dataCalendario(r[k])
-        : r[k] === null && Object.prototype.hasOwnProperty.call(padroesNulos, k) ? padroesNulos[k] : r[k];
-      return a;
-    }, {}));
-  }
   async function buscar(tabela) {
     const { data, error } = await supabaseClient.from(tabela).select('*');
     if (error) throw new Error('Falha ao ler ' + tabela + ': ' + error.message);
     return data || [];
   }
-  // 'inscricao' é só lida aqui: quem escreve nela são as funções do banco (ver inscricoes-remoto.js).
+  // 'inscricao' é só lida: quem escreve nela são as funções do banco (inscricoes-remoto.js).
   const tabelasLeitura = tabelas.concat('inscricao');
   async function buscarTudo() {
     const valores = await Promise.all(tabelasLeitura.map(buscar));
     return Object.fromEntries(tabelasLeitura.map((t, i) => [t, valores[i]]));
   }
-  async function gravarLinhas(tabela, linhas) {
-    if (!linhas.length) return;
-    for (const linha of linhas) {
-      const mapa = ids[tabela];
-      const bancoId = mapa && mapa.porLegado.get(linha.legacy_id);
-      const existente = (baseRemota[tabela] || []).find(r => r.id === bancoId);
-      if (existente && !existente.legacy_id) {
-        const atualizacao = Object.assign({}, linha);
-        delete atualizacao.legacy_id;
-        const { error } = await supabaseClient.from(tabela).update(atualizacao).eq('id', existente.id);
-        if (error) throw new Error('Falha ao gravar ' + tabela + ': ' + error.message);
-        continue;
-      }
-      const { data, error } = await supabaseClient.from(tabela)
-        .upsert([linha], { onConflict: 'legacy_id' }).select('id,legacy_id');
-      if (error) throw new Error('Falha ao gravar ' + tabela + ': ' + error.message);
-      (data || []).forEach(r => {
-        const antigo = legado(r);
-        if (mapa) { mapa.porLegado.set(antigo, r.id); mapa.porBanco.set(r.id, antigo); }
-      });
-    }
-  }
-  async function deletarAusentes(tabela, antigas, atuais) {
-    const chaves = new Set(atuais.map(chave));
-    for (const r of antigas) {
-      const k = chave(r);
-      if (chaves.has(k)) continue;
-      const coluna = r.legacy_id ? 'legacy_id' : 'id';
-      const valor = r.legacy_id || r.id;
-      if (valor === null || valor === undefined || valor === '')
-        throw new Error('Não foi possível excluir de ' + tabela + ': registro sem legacy_id e sem id do Supabase.');
-      const { error } = await supabaseClient.from(tabela).delete().eq(coluna, valor);
-      if (error) throw new Error('Falha ao excluir de ' + tabela + ': ' + error.message);
-      ids[tabela].porLegado.delete(k); ids[tabela].porBanco.delete(r.id);
-    }
-  }
-  async function sincronizarRelacoes(antigas, atuais) {
-    const chavePar = r => r.evento_id + '|' + r.usuario_id;
-    const atuaisSet = new Set(atuais.map(chavePar)), antigasSet = new Set(antigas.map(chavePar));
-    for (const r of antigas) if (!atuaisSet.has(chavePar(r))) {
-      const { error } = await supabaseClient.from('evento_organizador').delete()
-        .eq('evento_id', r.evento_id).eq('usuario_id', r.usuario_id);
-      if (error) throw new Error('Falha ao atualizar organizadores: ' + error.message);
-    }
-    const novos = atuais.filter(r => !antigasSet.has(chavePar(r)));
-    if (novos.length) {
-      const { error } = await supabaseClient.from('evento_organizador').insert(novos);
-      if (error) throw new Error('Falha ao atualizar organizadores: ' + error.message);
-    }
-  }
-  /* ------------------------------------------------------------------
-     BASE DE COMPARAÇÃO (baseRemota)
-     É o que ESTE cliente sabe que está no banco: o que ele carregou + o que ele
-     mesmo gravou. Nunca é preenchida com um novo SELECT * depois de gravar.
+  // A base normalizada detecta edições locais. As linhas do servidor protegem
+  // cada escrita contra alterações concorrentes e só avançam após confirmação.
+  let baseRemota = null;
+  let linhasRemotas = null;
+  let ativa = false;
+  let donoPendencias = null;
+  const exclusoes = new Map();
+  const gravaveis = ['local', 'evento', 'atividade', 'bloqueio_local'];
+  const chave = r => r.legacy_id || r.id;
+  const chavePar = r => r.evento_id + '|' + r.usuario_id;
 
-     Motivo: se a base fosse relida do banco, ela passaria a conter registros
-     criados/alterados por OUTRAS pessoas. Aí, na gravação seguinte:
-       - um registro alheio "ausente" do estado local seria EXCLUÍDO do banco;
-       - um registro alheio "diferente" do estado local seria SOBRESCRITO
-         com a versão antiga que este cliente ainda tem em memória.
-     Com a base própria, só é excluído o que este cliente removeu e só é
-     gravado o que este cliente alterou.
-     ------------------------------------------------------------------ */
+  function solicitarExclusao(tabela, id) {
+    if (!exclusoes.has(tabela)) exclusoes.set(tabela, new Set());
+    exclusoes.get(tabela).add(id);
+  }
+
   function recorteDoEstado() {
-    // Cópia: a interface continua editando o estado enquanto as requisições
-    // estão em andamento; o que foi gravado precisa ser exatamente o que
-    // será registrado como "já salvo".
     const s = DB.state();
-    return copia({
-      usuarios: s.usuarios || [], locais: s.locais || [],
-      eventos: s.eventos || [], atividades: s.atividades || []
-    });
+    return copia({ locais: s.locais || [], eventos: s.eventos || [], atividades: s.atividades || [] });
   }
 
-  function construirBase(estado, anterior, organizadores) {
-    const base = {};
-    ['usuario', 'local', 'evento', 'atividade', 'bloqueio_local'].forEach(tabela => {
-      const antigas = new Map((anterior[tabela] || []).map(r => [chave(r), r]));
-      base[tabela] = mapearTabelaParaSupabase(tabela, estado).map(linha => {
-        const anteriorLinha = antigas.get(linha.legacy_id);
-        return Object.assign({}, linha, {
-          id: ids[tabela].porLegado.get(linha.legacy_id),
-          // linhas antigas do banco podem ter legacy_id nulo: preserva isso
-          legacy_id: anteriorLinha ? anteriorLinha.legacy_id : linha.legacy_id
-        });
-      });
-    });
-    base.evento_organizador = copia(organizadores || []);
-    return base;
+  async function gravarTabela(tabela, estado) {
+    for (const atual of mapearTabelaParaSupabase(tabela, estado)) {
+      const k = atual.legacy_id;
+      const anterior = baseRemota[tabela].get(k);
+      const remoto = linhasRemotas[tabela].get(k);
+      const campos = Object.entries(atual).filter(([campo, valor]) =>
+        campo !== 'legacy_id' && valor !== undefined && (!anterior || valor !== anterior[campo]));
+      if (anterior && !campos.length) continue;
+      const dados = Object.fromEntries(campos);
+      if (!anterior) dados.legacy_id = k;
+      const gravado = await DB.escritasSupabase.gravar(tabela, dados, remoto);
+      ids[tabela].porLegado.set(k, gravado.id);
+      ids[tabela].porBanco.set(gravado.id, k);
+      linhasRemotas[tabela].set(k, gravado);
+      baseRemota[tabela].set(k, atual);
+    }
+  }
+
+  async function excluirTabela(tabela, estado) {
+    const pendentes = exclusoes.get(tabela);
+    if (!pendentes?.size) return;
+    const atuais = new Set(mapearTabelaParaSupabase(tabela, estado).map(chave));
+    for (const k of pendentes) {
+      const anterior = linhasRemotas[tabela].get(k);
+      if (!atuais.has(k) && anterior) {
+        await DB.escritasSupabase.excluir(tabela, anterior);
+        ids[tabela].porLegado.delete(k);
+        ids[tabela].porBanco.delete(anterior.id);
+        linhasRemotas[tabela].delete(k);
+        baseRemota[tabela].delete(k);
+      }
+      pendentes.delete(k);
+    }
+  }
+
+  async function sincronizarRelacoes(estado) {
+    const tabela = 'evento_organizador';
+    const atuais = new Map(linhasOrganizadores(estado).map(r => [chavePar(r), r]));
+    const anterior = baseRemota[tabela];
+    const remoto = linhasRemotas[tabela];
+    const eventos = new Set(estado.eventos.map(e => idBanco('evento', e.id)));
+    for (const [k, linha] of anterior) {
+      if (atuais.has(k) || (!eventos.has(linha.evento_id) &&
+          !exclusoes.get('evento')?.has(idLegado('evento', linha.evento_id)))) continue;
+      if (remoto.has(k)) await DB.escritasSupabase.excluir(tabela, remoto.get(k));
+      remoto.delete(k);
+      anterior.delete(k);
+    }
+    for (const [k, linha] of atuais) {
+      if (anterior.has(k)) continue;
+      remoto.set(k, await DB.escritasSupabase.gravar(tabela, linha));
+      anterior.set(k, linha);
+    }
   }
 
   async function persistirEstadoSupabase() {
-    if (!ativa || !baseRemota) return;
+    if (!ativa) return { confirmado: false };
+    const { data, error } = await supabaseClient.auth.getUser();
+    const authId = data?.user?.id;
+    const ator = authId && (DB.state().usuarios || []).find(u => u.authUserId === authId);
+    if (error || !ator || !['professor', 'organizador'].includes(ator.perfil) ||
+        (donoPendencias && donoPendencias !== authId)) return { confirmado: false };
+
     const estado = recorteDoEstado();
-    const antigas = baseRemota;
-    const precisa = (tabela, linhas) => {
-      const old = new Map(canon(antigas[tabela]).map(r => [chave(r), assinatura(tabela, r)]));
-      return canon(linhas).filter(r => old.get(chave(r)) !== assinatura(tabela, r));
-    };
-
-    // Grava primeiro os registros referenciados para já conhecer os UUIDs dos pais.
-    for (const tabela of ['usuario', 'local', 'evento']) {
-      const linhas = mapearTabelaParaSupabase(tabela, estado);
-      await gravarLinhas(tabela, precisa(tabela, linhas));
+    donoPendencias = authId;
+    for (const tabela of gravaveis) await gravarTabela(tabela, estado);
+    await sincronizarRelacoes(estado);
+    for (const tabela of ['atividade', 'bloqueio_local', 'evento', 'local']) {
+      await excluirTabela(tabela, estado);
     }
-
-    // Só agora os IDs novos de evento/local/usuário estão disponíveis para FKs.
-    const linhasAtividades = mapearTabelaParaSupabase('atividade', estado);
-    const linhasBloqueios = mapearTabelaParaSupabase('bloqueio_local', estado);
-    const linhasOrganizadores = mapearTabelaParaSupabase('evento_organizador', estado);
-    await deletarAusentes('atividade', antigas.atividade || [], linhasAtividades);
-    await deletarAusentes('bloqueio_local', antigas.bloqueio_local || [], linhasBloqueios);
-    await sincronizarRelacoes(antigas.evento_organizador || [], linhasOrganizadores);
-    for (const tabela of ['evento', 'local', 'usuario']) {
-      const linhas = mapearTabelaParaSupabase(tabela, estado);
-      await deletarAusentes(tabela, antigas[tabela] || [], linhas);
-    }
-    await gravarLinhas('atividade', precisa('atividade', linhasAtividades));
-    await gravarLinhas('bloqueio_local', precisa('bloqueio_local', linhasBloqueios));
-
-    // Tudo gravado: a nova base é o instantâneo gravado (e não o banco inteiro).
-    baseRemota = construirBase(estado, antigas, linhasOrganizadores);
+    await DB.persistirReconfirmacoes?.();
+    donoPendencias = null;
+    return { confirmado: true };
   }
 
-  async function sincronizarSupabase() {
+  async function sincronizarSupabase({ descartarPendencias = false } = {}) {
     const estado = DB.state();
+    if (donoPendencias && !descartarPendencias) {
+      const { data, error } = await supabaseClient.auth.getUser();
+      if (error) throw new Error('Não foi possível validar a sessão para atualizar os dados.');
+      if (donoPendencias === data?.user?.id) return { ok: true, entidades: estado, pendenciasPreservadas: true };
+    }
     const remoto = await buscarTudo();
-    registrarIds(remoto);
     const mapeado = mapearSupabaseParaLocal(remoto);
+    const relacoes = 'evento_organizador';
+    linhasRemotas = Object.fromEntries(gravaveis.map(t => [t, new Map(remoto[t].map(r => [chave(r), r]))]));
+    linhasRemotas[relacoes] = new Map(remoto[relacoes].map(r => [chavePar(r), r]));
+    baseRemota = Object.fromEntries(gravaveis.map(t => [t,
+      new Map(mapearTabelaParaSupabase(t, mapeado).map(r => [chave(r), r]))]));
+    baseRemota[relacoes] = new Map(linhasOrganizadores(mapeado).map(r => [chavePar(r), r]));
+    exclusoes.clear();
+    donoPendencias = null;
     Object.assign(estado, mapeado);
-    baseRemota = construirBase(copia(mapeado), remoto, remoto.evento_organizador);
     ativa = true;
     if (DB.marcarEstadoLegadoMigrado) DB.marcarEstadoLegadoMigrado();
-    DB.save();
+    if (DB.saveLocal) DB.saveLocal();
     return { ok: true, entidades: mapeado };
   }
 
   DB.agendarGravacaoSupabase = persistirEstadoSupabase;
   Object.assign(DB, { sincronizarSupabase, mapearSupabaseParaLocal, mapearEstadoParaSupabase,
-    idBanco, idLegadoDoBanco: (tabela, uuid) => ids[tabela] && ids[tabela].porBanco.get(uuid) });
+    solicitarExclusaoSupabase: solicitarExclusao, idBanco,
+    idLegadoDoBanco: (tabela, uuid) => ids[tabela] && ids[tabela].porBanco.get(uuid) });
 })(DB);
