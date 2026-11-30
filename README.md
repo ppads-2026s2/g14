@@ -55,7 +55,7 @@ São **três logins**, e a divisão segue o detalhamento de user stories:
 |---|---|---|
 | **Aluna** — Participante | Isadora Castelo (RA 32210455) | US07–US15, US18, US21 |
 | **Organizadora** — Equipe de apoio | Elisângela Souza | **US03, US05, US06, US16, US20, US22, US23** |
-| **Professora** — Administrador/Gestor | Cássia Moreira | todas as do organizador **+ US02, US04, US17, US26, US27** (US19 é da organização) |
+| **Professora** — Administrador/Gestor | Kassya Moreira | todas as do organizador **+ US02, US04, US17, US26, US27** (US19 é da organização) |
 
 Na prática, o que a organizadora **não** vê: cadastro de locais, criação de eventos e
 atividades, emissão de certificados, painel gerencial e relatórios. A organização também
