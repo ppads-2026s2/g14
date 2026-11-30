@@ -87,7 +87,8 @@ Views.atividade = function (params) {
             '<div class="qr-code-txt">' + E(minha.codigoCheckin) + '</div>' +
             '<div class="txt-sub" style="margin-top:5px">Alternativa ao crachá</div></div>';
         }
-        if ((minha.status === 'confirmada' || minha.status === 'espera') && !pres) {
+        if ((minha.status === 'confirmada' || minha.status === 'espera') && !pres &&
+            (sit === 'aberta' || sit === 'lotada')) {
           if (a.permiteCancelamento)
             h += '<button class="btn btn-danger btn-block" data-cancelar="' + minha.id + '">Cancelar inscrição</button>';
           else h += '<div class="txt-sub">Esta atividade não permite cancelamento.</div>';

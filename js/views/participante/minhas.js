@@ -48,7 +48,9 @@ Views.minhas = function (params) {
             const pres = DB.presencaDe(a.id, u.id);
             const presente = !!pres;
             const cert = DB.certificadoDe(a.id, u.id);
-            const podeCancelar = (i.status === 'confirmada' || i.status === 'espera') && a.permiteCancelamento && !presente;
+            const periodoAberto = ['aberta', 'lotada'].includes(DB.situacao(a));
+            const podeCancelar = (i.status === 'confirmada' || i.status === 'espera') &&
+              a.permiteCancelamento && !presente && periodoAberto;
             const janela = DB.janelaCheckin(a);
             const podeConfirmar = i.status === 'confirmada' && !presente && janela.aberta;
             h += '<tr><td><a href="#/atividade/' + a.id + '" style="font-weight:600;color:inherit">' + E(a.titulo) + '</a>' +
