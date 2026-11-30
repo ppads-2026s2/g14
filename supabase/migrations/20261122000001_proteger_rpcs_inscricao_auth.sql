@@ -1,5 +1,5 @@
 -- PPADS / G14 — RPCs de inscrição: identidade validada pelo servidor.
--- 2026-11-22 — substitui a migration de segurança NÃO executada anteriormente.
+-- Baseline auditada: inscrever com três argumentos e demais RPCs com p_ator.
 -- Origem: definições atuais consultadas via pg_get_functiondef no Supabase.
 -- NÃO execute diretamente em produção sem backup e validação em projeto de teste.
 -- Mantém as assinaturas e as regras de negócio; exige Supabase Auth para operar.
@@ -27,7 +27,7 @@ begin
   ) then
     raise exception 'PPADS: usuario.auth_user_id ausente.';
   end if;
-  if to_regprocedure('public.inscrever(uuid,uuid,timestamptz,uuid)') is null
+  if to_regprocedure('public.inscrever(uuid,uuid,timestamptz)') is null
      or to_regprocedure('public.cancelar_inscricao(uuid,text,uuid)') is null
      or to_regprocedure('public.promover_inscricao(uuid,uuid)') is null
      or to_regprocedure('public.marcar_reconfirmacao(uuid[],uuid)') is null
@@ -56,9 +56,10 @@ create or replace function public._ppads_usuario_logado()
 returns uuid
 language sql stable security definer set search_path = ''
 as $$
-  select u.id from public.usuario u
-  where u.auth_user_id = (select auth.uid())
-  limit 1;
+  select (
+    select u.id from public.usuario u
+    where u.auth_user_id = (select auth.uid())
+  );
 $$;
 
 -- Professor: todas as atividades. Organizador: somente eventos associados.
@@ -216,7 +217,7 @@ revoke insert on public.evento, public.atividade, public.evento_organizador,
                  public.local, public.bloqueio_local from public, anon;
 grant insert on public.evento, public.atividade, public.evento_organizador,
                 public.local, public.bloqueio_local to authenticated;
-CREATE OR REPLACE FUNCTION public.inscrever(p_atividade uuid, p_usuario uuid, p_agora timestamp with time zone DEFAULT now(), p_ator uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.inscrever(p_atividade uuid, p_usuario uuid, p_agora timestamp with time zone DEFAULT now())
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -230,7 +231,7 @@ declare
   c public.atividade%rowtype;
 begin
   -- p_agora permanece na assinatura por compatibilidade, mas o prazo usa now() do servidor.
-  v_recusa := public._ppads_autorizar_operacao_inscricao('inscrever', p_ator, p_usuario, p_atividade);
+  v_recusa := public._ppads_autorizar_operacao_inscricao('inscrever', null, p_usuario, p_atividade);
   if v_recusa is not null then return v_recusa; end if;
 
   -- trava a atividade (vagas) e depois o aluno (conflito de horário) — sempre nesta ordem
@@ -453,12 +454,12 @@ end;
 $function$;
 
 -- Apenas usuários autenticados executam RPCs. Revoga também PUBLIC (herdado).
-revoke all on function public.inscrever(uuid,uuid,timestamptz,uuid) from public, anon, authenticated;
+revoke all on function public.inscrever(uuid,uuid,timestamptz) from public, anon, authenticated;
 revoke all on function public.cancelar_inscricao(uuid,text,uuid) from public, anon, authenticated;
 revoke all on function public.promover_inscricao(uuid,uuid) from public, anon, authenticated;
 revoke all on function public.marcar_reconfirmacao(uuid[],uuid) from public, anon, authenticated;
 revoke all on function public.reconfirmar_inscricao(uuid,uuid) from public, anon, authenticated;
-grant execute on function public.inscrever(uuid,uuid,timestamptz,uuid) to authenticated;
+grant execute on function public.inscrever(uuid,uuid,timestamptz) to authenticated;
 grant execute on function public.cancelar_inscricao(uuid,text,uuid) to authenticated;
 grant execute on function public.promover_inscricao(uuid,uuid) to authenticated;
 grant execute on function public.marcar_reconfirmacao(uuid[],uuid) to authenticated;
@@ -472,5 +473,26 @@ revoke all on function public._ppads_autorizar_operacao_inscricao(text,uuid,uuid
 revoke all on function public._autorizar_inscricao(text,uuid,uuid)
   from public, anon, authenticated;
 revoke all on function public._perfil(uuid) from public, anon, authenticated;
+
+-- Confere também permissões herdadas antes de confirmar a transação.
+do $acl$
+begin
+  if exists (
+    select 1
+    from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname in ('inscrever', 'cancelar_inscricao', 'promover_inscricao',
+                        'marcar_reconfirmacao', 'reconfirmar_inscricao')
+      and (has_function_privilege('anon', p.oid, 'EXECUTE')
+        or not has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        or exists (
+          select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+          where acl.grantee = 0 and acl.privilege_type = 'EXECUTE'
+        ))
+  ) then
+    raise exception 'PPADS: privilégios efetivos das RPCs diferem do esperado.';
+  end if;
+end
+$acl$;
 
 commit;
