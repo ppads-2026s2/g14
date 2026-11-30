@@ -94,7 +94,8 @@
     const ins = porId(insId);
     if (!ins) return { ok: false, msg: 'Inscrição não encontrada.' };
     const atv = atividade(ins.atividadeId);
-    // presença ainda é local (não há tabela no banco): a checagem fica aqui
+    // Defesa adicional com a presença já carregada na interface. A RPC também
+    // verifica a tabela public.presenca e a data real no banco.
     if (DB.temPresenca(ins.atividadeId, ins.usuarioId))
       return { ok: false, msg: 'Não é possível cancelar: já existe presença registrada.' };
 
