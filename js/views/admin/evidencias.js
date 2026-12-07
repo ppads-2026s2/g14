@@ -13,7 +13,7 @@ Views.admin_evidencias = function () {
     html: function () {
       const s = DB.state();
       let h = '';
-      s.eventos.forEach(ev => {
+      DB.eventosPorData(s.eventos).forEach(ev => {
         const fotos = s.evidencias.filter(x => x.eventoId === ev.id);
         if (!fotos.length) return;
         h += '<div class="card" style="margin-bottom:18px"><div class="card-head">' +

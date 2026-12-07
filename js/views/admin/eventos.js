@@ -16,7 +16,7 @@ Views.admin_eventos = function () {
     html: function () {
       const s = DB.state();
       let h = '';
-      s.eventos.forEach(ev => {
+      DB.eventosPorData(s.eventos).forEach(ev => {
         const atvs = DB.atividadesDoEvento(ev.id);
         const ind = DB.indicadores(ev.id);
         h += '<div class="card" style="margin-bottom:18px"><div class="card-head">' +
