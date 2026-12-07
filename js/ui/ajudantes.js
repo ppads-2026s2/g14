@@ -30,6 +30,32 @@ function badgeVoluntario(v) {
     : '<span class="badge ok">horas validadas</span>';
 }
 
+/* Voluntário que valida presença: etiqueta e botão de liberar/retirar, usados nas listas de voluntários. */
+function badgeValidaPresenca(v) {
+  return DB.validaPresenca(v.eventoId, v.usuarioId) ? ' <span class="badge info">valida presença</span>' : '';
+}
+function botaoValidaPresenca(v) {
+  const u = DB.usuario(v.usuarioId);
+  if (!u || u.perfil !== 'aluno') return '';
+  const ativo = DB.validaPresenca(v.eventoId, v.usuarioId);
+  return '<button class="btn btn-sm' + (ativo ? '' : ' btn-dark') + '" data-valpresvol="' + v.id + '" aria-pressed="' + ativo +
+    '" title="' + (ativo ? 'Este voluntário registra e valida presenças neste evento' : 'Permite que este voluntário registre e valide presenças neste evento') +
+    '">' + (ativo ? 'Retirar validação de presença' : 'Liberar validação de presença') + '</button> ';
+}
+function ligarValidacaoPresenca(root) {
+  UI.$$('[data-valpresvol]', root).forEach(b => b.onclick = async () => {
+    const v = DB.state().voluntarios.find(x => x.id === b.dataset.valpresvol);
+    if (!v) return;
+    const ativar = !DB.validaPresenca(v.eventoId, v.usuarioId);
+    b.disabled = true;
+    const definir = DB.definirValidacaoPresencaRemota || DB.definirValidacaoPresenca;
+    const r = await definir(v.eventoId, v.usuarioId, ativar, App.usuario.id);
+    UI.toast(r.ok ? (r.msg || 'Validação de presença atualizada.') : 'Não foi possível alterar a validação de presença.',
+      r.ok ? 'ok' : 'danger', r.ok ? null : r.msg);
+    App.render();
+  });
+}
+
 /* Card do aluno voluntário, mostrado na página do evento e da atividade. */
 function cardVoluntario(v) {
   if (!v) return '';
@@ -49,6 +75,8 @@ function cardVoluntario(v) {
         : (horas ? 'validadas' : 'sem horas lançadas')) + '</dd>' +
     '</dl>' +
     '<div class="divider"></div>' +
+    (DB.validaPresenca(v.eventoId, v.usuarioId)
+      ? '<a class="btn btn-primary btn-block" href="#/admin/checkin" style="margin-bottom:8px">Validar presenças deste evento</a>' : '') +
     '<a class="btn btn-dark btn-block" href="#/minhas/ac">Ver minhas atividades complementares</a>' +
     (pendente ? '<div class="txt-sub" style="margin-top:8px">As horas entram no seu extrato depois que o professor validar.</div>' : '') +
     '</div></div>';

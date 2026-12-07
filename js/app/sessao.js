@@ -35,6 +35,14 @@ Object.assign(App, {
         UI.toast('Não foi possível carregar presenças do Supabase.', 'warn', erro.message);
       }
     }
+    // Voluntários liberados para validar presença: define o menu e as rotas do aluno.
+    if (DB.recarregarValidadoresPresenca) {
+      try {
+        await DB.recarregarValidadoresPresenca();
+      } catch (erro) {
+        console.warn('Voluntários que validam presença não foram carregados:', erro.message);
+      }
+    }
     return usuario;
   },
 
