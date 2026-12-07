@@ -12,7 +12,7 @@
   }
 
   /** Verifica conflitos de local/horário e capacidade. Retorna lista de problemas. */
-  function validarAgendamento({ localId, inicio, fim, vagas, modalidade, link, ignorarAtividadeId }) {
+  function validarAgendamento({ localId, inicio, fim, vagas, modalidade, link, ignorarAtividadeId, cargaHoraria }) {
     const probs = [];
     if (!inicio || !fim) probs.push({ rn: null, msg: 'Informe data e horário de início e término.' });
     if (inicio && fim && new Date(fim) <= new Date(inicio))
@@ -59,12 +59,27 @@
         probs.push({ rn: 'RN11', msg: 'Para atividade digital, deixe as vagas em branco (ilimitado) ou informe um número positivo.' });
     }
 
+    /* Vagas e carga horária são contagens: o banco guarda as vagas como número inteiro,
+       e vaga ou hora negativa não existe. Sem isto o erro só aparecia depois, vindo do banco. */
+    const vagasInformadas = vagas !== null && vagas !== undefined && vagas !== '';
+    if (vagasInformadas && !Number.isInteger(Number(vagas)))
+      probs.push({ rn: 'RN02', msg: 'Informe as vagas como um número inteiro (sem casas decimais).' });
+    else if (vagasInformadas && Number(vagas) <= 0 && modalidade !== 'digital')
+      probs.push({ rn: 'RN02', msg: 'Informe um número de vagas maior que zero.' });
+    if (cargaHoraria !== undefined && cargaHoraria !== null && String(cargaHoraria).trim() !== '' &&
+        !(Number(cargaHoraria) > 0))
+      probs.push({ rn: 'US17', msg: 'Informe uma carga horária maior que zero.' });
+
     /* US24 — atividade digital exige link/plataforma
        US04 — atividade híbrida exige local físico E link */
     if (modalidade !== 'presencial' && !String(link || '').trim()) {
       probs.push({ rn: 'US24', msg: modalidade === 'hibrido'
         ? 'Atividade híbrida exige o link/plataforma de acesso, além do local físico.'
         : 'Atividade digital exige o link ou a plataforma de acesso (ex.: Teams).' });
+    }
+    /* o link é exibido aos inscritos como endereço clicável: não pode executar código */
+    if (DB.linkPerigoso(link)) {
+      probs.push({ rn: 'US24', msg: 'Link de acesso inválido: informe um endereço que comece com https:// ou o nome da plataforma.' });
     }
     return probs;
   }

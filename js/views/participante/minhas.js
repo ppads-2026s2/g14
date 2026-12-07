@@ -59,7 +59,8 @@ Views.minhas = function (params) {
               '<td class="nowrap">' + DB.fmtData(a.inicio) + '<div class="sub">' + DB.fmtHora(a.inicio) + '–' + DB.fmtHora(a.fim) + '</div></td>' +
               '<td>' + UI.mod(a.modalidade).ic + ' ' + E(UI.local(a)) +
                 (i.status === 'confirmada' && DB.linkLiberado(a).liberado
-                  ? '<div class="sub"><a href="' + E(a.link) + '" target="_blank" rel="noopener">Entrar na sala</a></div>' : '') + '</td>' +
+                  ? '<div class="sub">' + (DB.linkWeb(a.link)
+                      ? '<a href="' + E(a.link) + '" target="_blank" rel="noopener">Entrar na sala</a>' : E(a.link)) + '</div>' : '') + '</td>' +
               '<td>' + UI.badgeInscricao(i.status) +
                 (i.reconfirmacaoPendente ? ' <span class="badge warn">remarcada</span>' : '') +
                 (presente ? (pres.validada ? ' <span class="badge ok">presente</span>'

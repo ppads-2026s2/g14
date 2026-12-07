@@ -18,6 +18,9 @@ function listar(dir) {
     e.isDirectory() ? listar(dir + '/' + e.name) : (e.name.endsWith('.js') ? [dir + '/' + e.name] : []));
 }
 const semComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
+/* Para as regras de camada, texto entre aspas não é uso: um tipo MIME como
+   '…wordprocessingml.document' não é acesso ao DOM. */
+const semTextos = s => semComentarios(s).replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''");
 
 const ctx = {}; vm.runInNewContext(ler('testes/_carregar.js'), ctx);
 const noHtml = [...ler('index.html').matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1].split('?')[0]);
@@ -31,6 +34,10 @@ const emDisco = listar('js');
 t('nenhum arquivo de js/ ficou sem ser carregado', emDisco.every(f => noHtml.includes(f)),
   emDisco.filter(f => !noHtml.includes(f)).join(', '));
 t('nenhum script do index.html aponta para arquivo inexistente', noHtml.every(f => fs.existsSync(path.join(raiz, f))));
+/* Um merge que mantém os dois lados do index.html carrega tudo em dobro: o segundo
+   sincronizacao.js desfaz o que inscricoes-remoto e presencas-remoto ligaram no primeiro. */
+const repetidos = noHtml.filter((f, i) => noHtml.indexOf(f) !== i);
+t('nenhum script é carregado duas vezes', repetidos.length === 0, repetidos.join(', '));
 
 sec('Ligação de eventos');
 t('mount recebe a raiz inteira (ações do cabeçalho ficam fora de #conteudo)',

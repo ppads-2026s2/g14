@@ -1,0 +1,53 @@
+  ✓ o adaptador expõe o mapeamento Supabase → estado local
+  ✓ mapeia legacy_id para os IDs usados pelo app
+  ✓ mapeia responsáveis e organizadores pelo relacionamento
+  ✓ normaliza timestamp do período do evento para datas de calendário
+  ✓ mapeia horários, evento e local da atividade
+  ✓ anexa bloqueios ao local correto
+  ✓ preserva o local digital sem capacidade física
+  ✓ prepara gravação para as seis tabelas existentes
+  ✓ grava horário da atividade como instante, preservando o horário local do formulário
+  ✓ grava bloqueio com fuso explícito sem deslocar o horário local
+  ✓ grava o início à meia-noite e o fim inclusivo no último milissegundo local
+  ✓ evento de um dia gera intervalo válido para chk_evento_periodo
+  ✓ grava relacionamentos evento-organizador com IDs UUID do Supabase
+  ✓ converte timestamp de evento para valor aceito por input type=date
+  ✓ exibe a data calendário do evento sem deslocamento por fuso horário
+  ✓ preserva o instante ao preparar timestamp para input datetime-local
+  ✓ preserva data e hora locais em instante UTC anterior à meia-noite local
+  ✓ converte datetime-local de volta para timestamp UTC sem deslocar o instante
+  ✓ localStorage mantém as entidades ainda fora do Supabase
+  ✓ inscrições vivem no Supabase e não vão para o localStorage
+  ✓ localStorage deixa de persistir as seis entidades sincronizadas
+  ✓ formata data sem fuso como data local, sem voltar um dia
+  ✓ validação do período aceita atividade no dia do evento e não mostra NaN
+  ✓ criação de evento sempre gera ID local mesmo quando o formulário envia id undefined
+  ✓ criação de atividade sempre gera ID local mesmo quando o formulário envia id undefined
+  ✓ Supabase vence e dados legados locais não são importados
+  ✓ não grava alterações administrativas sem identidade autenticada
+  ✓ UPDATE com zero linhas não confirma a gravação
+  ✓ preserva a alteração local após UPDATE sem confirmação
+  ✓ refresh da mesma sessão preserva as alterações pendentes
+  ✓ permissão de UPDATE é explicada e mantém a gravação pendente
+  ✓ nova tentativa confirma a edição administrativa
+  ✓ gravação já confirmada não é repetida
+  ✓ UPDATE de uma versão desatualizada é recusado
+  ✓ preserva alteração feita em outra sessão
+  ✓ ausência no snapshot local não autoriza excluir atividade
+  ✓ DELETE com zero linhas não confirma a exclusão
+  ✓ DELETE com versão desatualizada é recusado
+  ✓ DELETE preserva atividade atualizada por outro cliente
+  ✓ exclui atividade antiga pelo UUID quando legacy_id é nulo
+  ✓ atualiza a base remota após excluir e não repete a exclusão
+  ✓ não tenta gravar nem excluir usuário já existente no Supabase (evita 401 de RLS)
+  ✓ não tenta reinserir usuário sem legacy_id quando os dados não mudaram
+  ✓ sincronização administrativa não escreve dados de usuário
+  ✓ lote parcial fica pendente quando uma gravação é rejeitada
+  ✓ retentativa de lote não repete as operações confirmadas anteriormente
+  ✓ persiste novos registros administrativos e seus vínculos
+  ✓ grava primeiro os pais e resolve todas as chaves estrangeiras novas
+  ✓ CRUD de locais gera o ID e confirma a criação no Supabase
+  ✓ CRUD exclui apenas o local explicitamente removido e seus bloqueios
+  ✓ erro de RLS na edição informa falta de permissão
+
+51 aprovações, 0 falhas

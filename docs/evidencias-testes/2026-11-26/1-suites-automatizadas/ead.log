@@ -1,0 +1,112 @@
+
+== Transmissão — configuração pela organização ==
+  ✓ a base traz atividades com registro EaD habilitado
+  ✓ A10 tem transmissão habilitada
+  ✓ atividade sem transmissão não tem registro EaD
+  ✓ aluno não configura transmissão
+  ✓ link fora do YouTube é recusado
+  ✓ código curto demais é recusado
+  ✓ nada é gravado quando a configuração é recusada
+  ✓ organizador habilita a transmissão
+  ✓ código é guardado normalizado
+  ✓ transmissão pode ser desabilitada
+  ✓ código gerado não usa caracteres ambíguos
+
+== Registro pelo aluno ==
+  ✓ antes de a transmissão começar é recusado
+  ✓ atividade sem transmissão habilitada é recusada
+  ✓ registro é exclusivo de aluno
+  ✓ sem polo é recusado
+  ✓ sem código é recusado
+  ✓ código incorreto é recusado
+  ✓ tentativa recusada não gera presença
+  ✓ código correto é aceito (ignora caixa e hífen)
+  ✓ registro do aluno entra pendente de validação
+  ✓ vira presença com método EaD, polo e código conferido
+  ✓ não exige inscrição na atividade
+  ✓ acerto zera as tentativas
+  ✓ segundo registro do mesmo aluno é recusado
+  ✓ aluno com inscrição tem a participação vinculada a ela
+  ✓ presença na sala é aceita normalmente
+  ✓ quem tem presença na sala não registra também pela transmissão
+  ✓ quem registrou EaD não faz check-in na sala
+
+== Limite de tentativas e lançamento pela organização ==
+  ✓ três códigos errados bloqueiam o registro
+  ✓ bloqueado não registra nem com o código certo
+  ✓ aluno não lança participação em nome da organização
+  ✓ organização lança sem código e já validada
+  ✓ aluno é avisado do lançamento
+  ✓ depois do horário da transmissão é recusado
+  ✓ organização sem a exceção marcada também é recusada
+  ✓ organização lança fora do horário como exceção
+
+== Validação pela organização ==
+  ✓ resumo conta registros, pendentes e validados
+  ✓ resumo agrupa por polo
+  ✓ registros do aluno entram na fila de validação de presenças
+  ✓ recusa exige motivo
+  ✓ aluno não recusa registro
+  ✓ só registro EaD pode ser recusado por aqui
+  ✓ recusa retira a presença
+  ✓ recusa fica registrada com o motivo
+  ✓ aluno é avisado do motivo da recusa
+  ✓ validação em lote alcança só os registros EaD pendentes
+  ✓ aluno é avisado da validação
+
+== Integração com o sistema de eventos ==
+  ✓ participação EaD entra no extrato de AC
+  ✓ indicadores contam os presentes pela transmissão
+  ✓ comparecimento dos inscritos não passa de 100%
+  ✓ certificado sai para participação EaD sem inscrição
+  ✓ quem esteve na sala continua recebendo
+  ✓ inscrito sem presença (e o recusado) não recebe
+  ✓ reprocessar não duplica certificado
+  ✓ certificado EaD é verificável pelo código
+  ✓ participação com certificado não pode mais ser recusada
+  ✓ participação EaD ainda não validada não gera certificado
+  ✓ inscrição com participação EaD registrada não pode ser cancelada
+  ✓ recusado pode registrar de novo em outra transmissão
+  ✓ atividade cancelada não aceita registro EaD
+
+== Telas ==
+  ✓ aluno vê o link da transmissão e o botão de registro
+  ✓ aluno com registro pendente vê "aguardando validação"
+  ✓ aluno validado vê a participação validada
+  ✓ aluno recusado vê o motivo
+  ✓ antes da transmissão o registro aparece como "abre em"
+  ✓ atividade sem transmissão não mostra o cartão EaD
+  ✓ perfil administrativo vê o resumo e o atalho da gestão
+  ✓ diálogo de registro pede polo e código
+  ✓ diálogo sugere o último polo usado
+  ✓ "Minhas inscrições" lista as participações EaD
+  ✓ quem nunca registrou EaD não vê a lista
+  ✓ gestão mostra registros, polos e o código da transmissão
+  ✓ gestão lista os registros recusados com o motivo
+  ✓ registro com certificado não oferece recusa
+  ✓ registro pendente oferece validar e recusar
+  ✓ atividade sem transmissão mostra o formulário para habilitar
+  ✓ gestão abre numa atividade com transmissão por padrão
+  ✓ certificado cita a participação pela transmissão
+  ✓ certificado de quem esteve na sala não muda
+  ✓ painel gerencial destaca os presentes pela transmissão
+  ✓ lista geral de presenças inclui os registros EaD
+  ✓ tela atividade [U7] sem "undefined" nem "NaN"
+  ✓ tela minhas [U7] sem "undefined" nem "NaN"
+  ✓ tela admin_ead [U3] sem "undefined" nem "NaN"
+  ✓ tela admin_ead [U2] sem "undefined" nem "NaN"
+
+== Permissões ==
+  ✓ aluno não gerencia participação EaD
+  ✓ menu do aluno não traz a gestão EaD
+  ✓ organizador gerencia participação EaD
+  ✓ menu do organizador traz "Participação EaD"
+  ✓ administrador gerencia participação EaD
+  ✓ rota #/admin/ead/A10 resolve para a gestão da atividade
+
+== Bases antigas (sem as chaves do EaD) ==
+  ✓ transmissões são recriadas sob demanda
+  ✓ consultas não quebram sem recusas nem tentativas
+
+---------------------------------------
+93 aprovados, 0 falhas

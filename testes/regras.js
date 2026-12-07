@@ -101,6 +101,26 @@ t('digital sem link é recusada', DB.validarAgendamento({localId:'L8',inicio:'20
 t('digital com link passa', DB.validarAgendamento({localId:'L8',inicio:'2026-11-05T19:00',fim:'2026-11-05T21:00',vagas:null,modalidade:'digital',link:'https://teams.microsoft.com/x'}).length===0);
 t('híbrida exige link além do local', DB.validarAgendamento({localId:'L2',inicio:'2026-11-05T19:00',fim:'2026-11-05T21:00',vagas:100,modalidade:'hibrido',link:''}).some(x=>x.rn==='US24'));
 
+sec('Dados inválidos no agendamento — vagas, carga horária e link');
+var base={localId:'L2',inicio:'2026-11-05T19:00',fim:'2026-11-05T21:00',modalidade:'presencial'};
+var va=function(extra){ return DB.validarAgendamento(Object.assign({}, base, extra)); };
+t('vagas = 0 é recusado', va({vagas:0}).some(x=>/maior que zero/.test(x.msg)));
+t('vagas negativas são recusadas', va({vagas:-5}).some(x=>/maior que zero/.test(x.msg)));
+t('vagas com decimal são recusadas', va({vagas:2.5}).some(x=>/inteiro/.test(x.msg)));
+t('vagas válidas continuam passando', va({vagas:100}).length===0);
+t('vagas em branco continuam passando (sem limite informado)', va({vagas:null}).length===0);
+t('carga horária 0 é recusada', va({vagas:100,cargaHoraria:'0'}).some(x=>/carga horária/.test(x.msg)));
+t('carga horária negativa é recusada', va({vagas:100,cargaHoraria:'-3'}).some(x=>/carga horária/.test(x.msg)));
+t('carga horária em branco mantém o padrão (não bloqueia)', va({vagas:100,cargaHoraria:''}).length===0);
+t('carga horária válida passa', va({vagas:100,cargaHoraria:'1.5'}).length===0);
+t('quem não informa carga horária não é afetado', va({vagas:100}).length===0);
+var dig={localId:'L8',inicio:'2026-11-05T19:00',fim:'2026-11-05T21:00',vagas:null,modalidade:'digital'};
+t('link javascript: é recusado', DB.validarAgendamento(Object.assign({link:'javascript:alert(1)'},dig)).some(x=>/Link de acesso inválido/.test(x.msg)));
+t('link data: é recusado', DB.validarAgendamento(Object.assign({link:' DATA:text/html,x'},dig)).length>0);
+t('nome de plataforma continua aceito como link', DB.validarAgendamento(Object.assign({link:'Teams — sala da FCI'},dig)).length===0);
+t('endereço https continua aceito', DB.validarAgendamento(Object.assign({link:'https://teams.microsoft.com/x'},dig)).length===0);
+t('só endereço http(s) vira link clicável', DB.linkWeb('https://x.y') && DB.linkWeb('HTTP://x.y') && !DB.linkWeb('javascript:alert(1)') && !DB.linkWeb('Teams'));
+
 sec('US10/US11 — inscrição, lotação e fila');
 t('A5 está lotada', DB.situacao(DB.atividade('A5'))==='lotada');
 var r=DB.inscrever('A5','U2');
@@ -259,6 +279,53 @@ t('alterar as horas exige nova validação', vNovo.validada===false);
 var nVal=DB.validarTodasHorasVoluntario('E4','U2');
 t('validação em lote do evento', nVal>=2 &&
   DB.voluntariosDoEvento('E4').filter(v=>Number(v.horas||0)>0).every(v=>v.validada===true));
+
+sec('Permissão no domínio — inscrever, cancelar e promover');
+// atividade auxiliar sobreposta à A11 (07/10, 14h–18h), onde U7, U8 e U15 estão confirmados
+DB.state().atividades.push(Object.assign({}, DB.atividade('A11'),
+  {id:'AX', titulo:'Atividade sobreposta', inicio:'2026-10-07T17:00', fim:'2026-10-07T19:00', vagas:1, filaHabilitada:true}));
+var pr=DB.inscrever('AX','U6','U5');
+t('aluno não inscreve outra pessoa', !pr.ok && pr.rn==='PERM', JSON.stringify(pr));
+t('usuário sem perfil não inscreve', DB.inscrever('AX','U16','U16').rn==='PERM');
+pr=DB.inscrever('AX','U6','U2');
+t('professor inscreve outra pessoa', pr.ok && pr.tipo==='confirmada', JSON.stringify(pr));
+var insU6=pr.inscricao;
+t('aluno não cancela inscrição alheia', DB.cancelar(insU6.id,'participante','U5').rn==='PERM');
+DB.atividade('AX').permiteCancelamento=false;
+t('aluno não fura "não permite cancelamento" passando origem admin',
+  !DB.cancelar(insU6.id,'admin','U6').ok && insU6.status==='confirmada');
+DB.atividade('AX').permiteCancelamento=true;
+var fx=DB.inscrever('AX','U9','U9');
+t('lotada: aluno entra na fila', fx.ok && fx.tipo==='espera');
+t('aluno não promove da fila', DB.promover(fx.inscricao.id,'U9').rn==='PERM');
+t('promover sem vaga é recusado', !DB.promover(fx.inscricao.id,'U2').ok);
+DB.atividade('AX').vagas=2;
+t('professor promove quando há vaga', DB.promover(fx.inscricao.id,'U2').ok && fx.inscricao.status==='confirmada' && fx.inscricao.posicao===null);
+t('aluno cancela a própria inscrição', DB.cancelar(insU6.id,'participante','U6').ok);
+
+sec('Conflito de horário entre atividades do mesmo aluno');
+var cf=DB.inscrever('AX','U7','U7');
+t('confirmado em A11 não se inscreve na sobreposta', !cf.ok && cf.rn==='HORARIO' && /Workshop/.test(cf.msg), cf.msg);
+t('conflitoDeHorario aponta a atividade', DB.conflitoDeHorario('AX','U7').id==='A11');
+t('quem não tem nada no horário passa', !DB.conflitoDeHorario('AX','U5'));
+var insA11=DB.inscricaoAtiva('A11','U7');
+DB.cancelar(insA11.id,'participante','U7');
+t('depois de cancelar a A11, o conflito some', !DB.conflitoDeHorario('AX','U7'));
+
+sec('Minhas inscrições — cancelar e se inscrever de novo');
+var antes=DB.inscricoesDoUsuario('U14').length;
+var ri=DB.inscrever('A13','U14','U14');
+DB.cancelar(ri.inscricao.id,'participante','U14');
+var ri2=DB.inscrever('A13','U14','U14');
+t('reinscrição após cancelar é aceita', ri2.ok && ri2.tipo==='confirmada');
+t('o histórico guarda as duas inscrições', DB.inscricoesDoUsuario('U14').length===antes+2);
+var linhasA13=DB.inscricoesPorAtividadeDoUsuario('U14').filter(i=>i.atividadeId==='A13');
+t('a lista do aluno mostra a atividade uma vez, como confirmada',
+  linhasA13.length===1 && linhasA13[0].status==='confirmada', JSON.stringify(linhasA13.map(i=>i.status)));
+t('cancelada que não foi refeita continua aparecendo',
+  DB.inscricoesPorAtividadeDoUsuario('U6').some(i=>i.atividadeId==='A12' && i.status==='cancelada'));
+DB.state().atividades=DB.state().atividades.filter(a=>a.id!=='AX');
+DB.state().inscricoes=DB.state().inscricoes.filter(i=>i.atividadeId!=='AX');
 
 sec('US07 — catálogo');
 t('cancelada não conta como disponível', DB.situacao(DB.atividade('A9'))==='cancelada');

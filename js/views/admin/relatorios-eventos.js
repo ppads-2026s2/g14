@@ -31,8 +31,8 @@ const RelatoriosEventos = (function () {
         atvs.map(a => opt(a.id, DB.fmtDataCurta(a.inicio) + ' — ' + a.titulo, f.atividade)).join('') + '</select>' +
       '<select id="hTipo"><option value="">Todos os tipos</option>' +
         Object.keys(UI.CATEGORIAS).map(k => opt(k, UI.CATEGORIAS[k].nome, f.tipo)).join('') + '</select>' +
-      '<label class="txt-sub">de</label><input type="date" id="hDe" value="' + E(f.de || '') + '" style="max-width:160px">' +
-      '<label class="txt-sub">até</label><input type="date" id="hAte" value="' + E(f.ate || '') + '" style="max-width:160px">';
+      '<label class="txt-sub" for="hDe">de</label><input type="date" id="hDe" aria-label="Período: de" value="' + E(f.de || '') + '" style="max-width:160px">' +
+      '<label class="txt-sub" for="hAte">até</label><input type="date" id="hAte" aria-label="Período: até" value="' + E(f.ate || '') + '" style="max-width:160px">';
     if (aba === 'inscricoes')
       h += '<select id="hStatus"><option value="">Todas as situações</option>' +
         [['confirmada', 'Confirmadas'], ['espera', 'Em espera'], ['cancelada', 'Canceladas'], ['concluida', 'Concluídas']]

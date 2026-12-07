@@ -22,8 +22,8 @@ Views.admin_relatorios = function () {
           '<select id="hEvento"><option value="">Todos os eventos</option>' + UI.optEventos(f.evento) + '</select>' +
           '<select id="hTipo"><option value="">Todos os tipos</option>' +
             Object.keys(UI.CATEGORIAS).map(k => '<option value="' + k + '"' + (f.tipo === k ? ' selected' : '') + '>' + UI.CATEGORIAS[k].nome + '</option>').join('') + '</select>' +
-          '<label class="txt-sub">de</label><input type="date" id="hDe" value="' + (f.de || '') + '" style="max-width:160px">' +
-          '<label class="txt-sub">até</label><input type="date" id="hAte" value="' + (f.ate || '') + '" style="max-width:160px">' +
+          '<label class="txt-sub" for="hDe">de</label><input type="date" id="hDe" aria-label="Período: de" value="' + (f.de || '') + '" style="max-width:160px">' +
+          '<label class="txt-sub" for="hAte">até</label><input type="date" id="hAte" aria-label="Período: até" value="' + (f.ate || '') + '" style="max-width:160px">' +
           '<button class="btn btn-sm" id="hLimpar">Limpar</button>' +
           '</div>';
         h += '<div class="card"><div class="card-head"><div><h2>Eventos e atividades realizadas</h2>' +

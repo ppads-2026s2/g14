@@ -228,9 +228,16 @@ function montarLogin(raiz) {
         cadForm.reset();
 
       } catch (erro) {
+        /* o Supabase devolve textos técnicos em inglês; os dois casos comuns ganham explicação */
+        const tecnico = String(erro && erro.message || '');
+        const motivo = /already registered/i.test(tecnico)
+          ? 'este e-mail já tem uma conta. Use "Entrar com e-mail e senha".'
+          : /Database error saving new user/i.test(tecnico)
+            ? 'confira se o RA ou o e-mail já não estão cadastrados em outra conta. Se estiverem corretos, procure a Coordenação de Extensão.'
+            : tecnico;
         resultado.innerHTML = UI.alerta(
           'danger',
-          UI.esc('Não foi possível concluir o cadastro: ' + erro.message)
+          UI.esc('Não foi possível concluir o cadastro: ' + motivo)
         );
 
       } finally {
@@ -239,4 +246,5 @@ function montarLogin(raiz) {
       }
     };
   }
+  UI.acessibilizar(raiz);
 }

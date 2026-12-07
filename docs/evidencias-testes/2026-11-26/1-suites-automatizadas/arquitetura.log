@@ -1,0 +1,23 @@
+
+== Carga de scripts ==
+  ✓ index.html e testes/_carregar.js carregam os mesmos arquivos, na mesma ordem
+  ✓ nenhum arquivo de js/ ficou sem ser carregado
+  ✓ nenhum script do index.html aponta para arquivo inexistente
+  ✓ nenhum script é carregado duas vezes
+
+== Ligação de eventos ==
+  ✓ mount recebe a raiz inteira (ações do cabeçalho ficam fora de #conteudo)
+
+== Camadas ==
+  ✓ core/data/dominio não usam App
+  ✓ core/data/dominio não usam UI
+  ✓ core/data/dominio não usam Views
+  ✓ core/data/dominio não usam document
+  ✓ core/data/dominio não usam window
+  ✓ só core/estado.js usa localStorage
+
+== Tamanho ==
+  ✓ nenhum arquivo passa de 350 linhas
+
+---------------------------------------
+12 aprovados, 0 falhas

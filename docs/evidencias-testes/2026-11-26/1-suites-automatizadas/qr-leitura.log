@@ -1,0 +1,16 @@
+✔ gera QR contendo exatamente o código de check-in informado (3.1199ms)
+✔ não inventa QR quando a biblioteca está indisponível (2.2378ms)
+✔ escapa o código quando precisa mostrar um fallback (1.1979ms)
+✔ câmera reconhece código e encerra a leitura para evitar duplicidade (5.1635ms)
+✔ bloqueia abertura da câmera em contexto inseguro (1.5583ms)
+✔ informa quando a biblioteca de leitura não carregou (0.987ms)
+✔ informa quando o navegador não oferece a câmera (1.0737ms)
+✔ permissão negada (erro em texto, como o html5-qrcode devolve) vira mensagem amigável (1.2131ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106.7993

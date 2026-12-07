@@ -126,6 +126,21 @@
     return { ok: true, msg: r.msg, inscricao: promovido };
   }
 
+  /** Vagas aumentadas na edição da atividade: o domínio promove a fila em memória;
+      aqui cada promoção é confirmada no banco, que é quem decide. */
+  async function confirmarPromocoesRemotas(inscricoes) {
+    const falhas = [];
+    const atividades = new Set();
+    for (const ins of inscricoes || []) {
+      if (!ins || !ins.bancoId) continue;
+      atividades.add(ins.atividadeId);
+      const r = await chamar('promover_inscricao', { p_inscricao: ins.bancoId });
+      if (!r.ok) falhas.push(r.msg);
+    }
+    for (const atvId of atividades) await recarregarAtividade(atvId).catch(() => {});
+    return { ok: !falhas.length, falhas };
+  }
+
   function avisarPromocao(ins, atv) {
     log('Promovido da fila de espera para confirmado em "' + atv.titulo + '"', ins.usuarioId);
     notificar(ins.usuarioId, { tipo: 'promocao', prioridade: 'alta',
@@ -188,7 +203,7 @@
 
   Object.assign(DB, {
     mapearInscricoesSupabase: mapearInscricoes,
-    inscreverRemoto, cancelarRemoto, promoverRemoto, reconfirmarRemoto,
+    inscreverRemoto, cancelarRemoto, promoverRemoto, reconfirmarRemoto, confirmarPromocoesRemotas,
     recarregarInscricoes, recarregarAtividade
   });
 })(DB);

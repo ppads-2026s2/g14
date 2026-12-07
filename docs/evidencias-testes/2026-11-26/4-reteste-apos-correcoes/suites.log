@@ -1,0 +1,13 @@
+# node testes/executar.js — depois das correções 1 a 3 — 26/11/2026 10:16
+✓ arquitetura 12 aprovados, 0 falhas
+✓ supabase    51 aprovações, 0 falhas
+✓ regras      146 aprovados, 0 falhas
+✓ telas       416 renderizações sem erro, 0 falhas, 0 avisos
+✓ permissoes  58 aprovados, 0 falhas
+✓ auditoria   141 critérios atendidos, 0 pendentes
+✓ inscricoes-remoto21 aprovados, 0 falhas
+✓ presencas-remoto15 aprovados, 0 falhas
+✓ sessao      7 aprovados, 0 falhas
+✓ ead         93 aprovados, 0 falhas
+✓ relatorios  93 aprovados, 0 falhas
+✓ qr-leitura   

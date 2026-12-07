@@ -20,10 +20,43 @@ const UI = (function () {
     const ic = { ok: '✓', danger: '✕', warn: '!', info: 'i' }[tipo || 'info'];
     const t = document.createElement('div');
     t.className = 'toast ' + (tipo || '');
+    t.setAttribute('role', tipo === 'danger' || tipo === 'warn' ? 'alert' : 'status');
     t.innerHTML = '<span class="ic">' + ic + '</span><span>' + esc(msg) +
-      (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</span>';
+      (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</span>' +
+      '<button type="button" class="toast-x" aria-label="Fechar aviso">&times;</button>';
+    /* como erro fica mais tempo na tela, a pilha é limitada: o mesmo aviso não se repete
+       e só os 3 mais recentes ficam visíveis */
+    const chave = String(msg) + '|' + String(sub || '');
+    t.dataset.chave = chave;
+    Array.from(box.children).forEach(o => { if (o.dataset && o.dataset.chave === chave) o.remove(); });
+    while (box.children.length >= 3) box.firstElementChild.remove();
     box.appendChild(t);
-    setTimeout(() => { t.style.transition = 'opacity .25s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 260); }, 4200);
+    const sumir =() => { t.style.transition = 'opacity .25s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 260); };
+    t.querySelector('.toast-x').onclick = sumir;
+    /* erro e alerta ficam mais tempo, e mais ainda quando o texto é longo: dá para ler antes de sumir */
+    const base = tipo === 'danger' || tipo === 'warn' ? 8000 : 4200;
+    setTimeout(sumir, base + Math.min(6000, Math.max(0, (String(msg) + String(sub || '')).length - 60) * 45));
+  }
+
+  /* Acessibilidade: liga cada rótulo ao seu campo e dá nome aos campos que só têm contexto visual.
+     Feito num lugar só (depois de cada render e de cada modal) para valer em todas as telas. */
+  let seqCampo = 0;
+  function acessibilizar(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return;
+    raiz.querySelectorAll('input, select, textarea').forEach(c => {
+      if (c.type === 'hidden' || c.getAttribute('aria-label') || c.closest('label')) return;
+      if (c.id && raiz.querySelector('label[for="' + c.id + '"]')) return;
+      const campo = c.closest('.field');
+      const rotulo = campo && campo.querySelector('label:not([for])');
+      if (rotulo && campo.querySelectorAll('input, select, textarea').length === 1) {
+        if (!c.id) c.id = 'campo-' + (++seqCampo);
+        rotulo.htmlFor = c.id;
+        return;
+      }
+      const nome = (rotulo && rotulo.textContent) || c.placeholder ||
+        (c.tagName === 'SELECT' && c.options.length ? c.options[0].textContent : '') || c.title;
+      if (nome && nome.trim()) c.setAttribute('aria-label', nome.trim());
+    });
   }
 
   let avisoPersistencia = null;
@@ -81,9 +114,17 @@ const UI = (function () {
       '</div>';
     document.body.appendChild(ov);
     modalEl = ov;
-    ov.addEventListener('click', e => { if (e.target === ov || e.target.hasAttribute('data-fechar')) fecharModal(); });
+    /* clicar fora só fecha se nada foi digitado: um clique sem querer não joga o formulário fora.
+       O "×", o Cancelar e o Esc continuam fechando. */
+    let alterado = false;
+    ov.addEventListener('input', () => { alterado = true; });
+    ov.addEventListener('change', () => { alterado = true; });
+    ov.addEventListener('click', e => {
+      if (e.target.hasAttribute('data-fechar') || (e.target === ov && !alterado)) fecharModal();
+    });
     document.addEventListener('keydown', escFechar);
     if (aoAbrir) aoAbrir(ov);
+    acessibilizar(ov);
     const f = ov.querySelector('input,select,textarea'); if (f) setTimeout(() => f.focus(), 40);
     return ov;
   }
@@ -253,7 +294,7 @@ const UI = (function () {
     return Number.isNaN(data.getTime()) ? '' : data.toISOString();
   }
 
-  return { esc, $, $$, toast, persistirSupabase, limparAvisoPersistencia, modal, fecharModal, confirmar, qrSvg, hash,
+  return { esc, $, $$, toast, acessibilizar, persistirSupabase, limparAvisoPersistencia, modal, fecharModal, confirmar, qrSvg, hash,
            badgeSituacao, badgeInscricao, cat, mod, CATEGORIAS, MODALIDADES,
            barraVagas, iniciais, vazio, alerta, local, optLocais, optEventos,
            optAtividades, optUsuarios, paraInput, paraInputData, dataCalendario, deInputDataHora };
