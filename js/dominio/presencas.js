@@ -100,7 +100,8 @@
 
      const operador = usuario(operadorId);
 
-     if (!operador || !['professor', 'organizador'].includes(operador.perfil)) {
+     const voluntarioLiberado = !!operador && !!DB.podeValidarPresenca && DB.podeValidarPresenca(operador.id, atvId);
+     if (!operador || (!['professor', 'organizador'].includes(operador.perfil) && !voluntarioLiberado)) {
        return { ok: false, msg: 'Sem permissão para registrar presença.' };
      }
 

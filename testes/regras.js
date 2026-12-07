@@ -336,5 +336,22 @@ t('indicadores calculados', ind.atividades>0 && ind.presentes>0 && ind.certifica
 t('inclui pendências e cancelamentos', 'presencasPendentes' in ind && ind.canceladas>0);
 t('recorte por evento funciona', DB.indicadores('E1').atividades===3);
 
+/* Ordem dos eventos nas listas: por data, não pela ordem de cadastro. */
+(function(){
+  var guardados=DB.state().eventos.map(function(e){return e.id;}).join(',');
+  DB.state().eventos.push({id:'E-NOVO',titulo:'Evento recém-criado',sigla:'NOVO',dataInicio:'2027-03-10',dataFim:'2027-03-12',status:'publicado',cor:'#1a5fb4'});
+  var recentes=DB.eventosPorData();
+  t('evento recém-criado com a data mais nova vem no topo', recentes[0].id==='E-NOVO', recentes[0].id);
+  t('lista vem da data mais nova para a mais antiga', recentes.every(function(e,i){
+    return !i || new Date(recentes[i-1].dataInicio)>=new Date(e.dataInicio); }));
+  var proximos=DB.eventosPorData(null,true);
+  t('ordem crescente põe o mais antigo primeiro e o novo por último', proximos[proximos.length-1].id==='E-NOVO' &&
+    proximos.every(function(e,i){ return !i || new Date(proximos[i-1].dataInicio)<=new Date(e.dataInicio); }));
+  t('ordenar não mexe na ordem guardada', DB.state().eventos.slice(0,-1).map(function(e){return e.id;}).join(',')===guardados);
+  DB.state().eventos.push({id:'E-SEMDATA',titulo:'Sem data'});
+  t('evento sem data não quebra e fica no fim', DB.eventosPorData().slice(-1)[0].id==='E-SEMDATA');
+  DB.state().eventos=DB.state().eventos.filter(function(e){return e.id!=='E-NOVO'&&e.id!=='E-SEMDATA';});
+})();
+
 print('\n---------------------------------------');
 print(ok+' aprovados, '+fail+' falhas');

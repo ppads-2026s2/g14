@@ -79,10 +79,25 @@ Object.assign(App, {
   pode(acao) {
     if (!this.usuario) return false;
     const lista = this.PODE[acao];
-    return !!lista && lista.includes(this.usuario.perfil);
+    if (lista && lista.includes(this.usuario.perfil)) return true;
+    // Voluntário liberado pela equipe valida presença só nos eventos em que foi liberado.
+    return acao === 'presencas' && this.validaPresencaComoVoluntario();
   },
 
-  menu() { return this.usuario ? (this.MENU[this.usuario.perfil] || this.MENU.aluno) : []; },
+  /** Aluno voluntário com a validação de presença ligada em ao menos um evento. */
+  validaPresencaComoVoluntario() {
+    return !!this.usuario && this.usuario.perfil === 'aluno' &&
+      DB.eventosQueValida(this.usuario.id).length > 0;
+  },
+
+  menu() {
+    if (!this.usuario) return [];
+    const base = this.MENU[this.usuario.perfil] || this.MENU.aluno;
+    if (!this.validaPresencaComoVoluntario()) return base;
+    return base.concat([{ g: 'Voluntariado', itens: [
+      { r: '#/admin/checkin', ic: '📡', t: 'Validar presenças' }
+    ]}]);
+  },
 
   ehProfessor() { return this.usuario && this.usuario.perfil !== 'aluno'; },
   ehAdmin() { return this.usuario && this.usuario.perfil === 'professor'; },
@@ -95,6 +110,6 @@ Object.assign(App, {
     if (this.usuario.perfil === 'organizador')
       return comuns.concat(['admin_eventos', 'admin_agenda', 'admin_inscricoes',
                             'admin_checkin', 'admin_ead', 'admin_certificados', 'admin_ac', 'admin_evidencias']);
-    return comuns.concat(['minhas']);
+    return comuns.concat(['minhas'], this.validaPresencaComoVoluntario() ? ['admin_checkin'] : []);
   }
 });

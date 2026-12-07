@@ -404,6 +404,29 @@ precisam do aval do professor antes de contar no extrato:
 - o aluno voluntário vê o card **Você é voluntário** no evento e na atividade, abaixo da
   inscrição, com função, horas, situação e o atalho para as atividades complementares.
 
+**Voluntário que valida presença.** A equipe pode passar a validação de presença para um
+voluntário do evento, e retirar quando quiser:
+
+- nas listas de voluntários (**Gerenciar → Voluntários do evento** e **AC e voluntariado →
+  aba Voluntários**), cada aluno voluntário tem o botão **Liberar validação de presença**,
+  que vira **Retirar validação de presença** depois de ligado;
+- só **professor ou organizador** liga e desliga, e só para **aluno** que já é voluntário
+  **daquele evento** (professor e organizador validam pelo próprio perfil);
+- o voluntário liberado ganha o menu **Voluntariado → Validar presenças** e abre a tela de
+  presenças apenas com as atividades do evento em que foi liberado: registra check-in,
+  cadastra participante sem inscrição e valida presenças pendentes;
+- ele **não** registra fora do horário (a exceção continua só com o professor) e não ganha
+  nenhuma outra tela da equipe;
+- o aluno é avisado quando a liberação é ligada e quando é retirada; remover o voluntário
+  do evento também retira a liberação.
+
+A liberação fica no Supabase (`voluntario_presenca`, uma linha por evento e voluntário) e é
+o banco que confere a permissão em cada presença. Antes de usar, rode
+`supabase/migrations/20261207_voluntario_valida_presenca.sql` no **SQL Editor**; sem ela o
+botão avisa que a tabela não existe e nada muda. Testes:
+`node testes/_ambiente-node.js testes/voluntario-presenca.js` (regras, permissões e telas) e
+`node testes/_ambiente-node.js testes/voluntarios-remoto.js` (gravação no Supabase).
+
 > **Mudança de comportamento:** conforme o documento, o botão "Inscrever aluno" da página
 > de inscrições virou "Inscrever voluntário". Com isso não há mais inscrição manual de
 > aluno por essa tela — o aluno se inscreve pelo catálogo. Se precisar do lançamento

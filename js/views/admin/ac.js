@@ -75,10 +75,11 @@ Views.admin_ac = function () {
               '<td>' + E(ev ? ev.sigla : '—') + '<div class="sub">' + E(ev ? ev.titulo : '') + '</div></td>' +
               '<td>' + E(v.funcao) + (v.observacao ? '<div class="sub">' + E(v.observacao) + '</div>' : '') + '</td>' +
               '<td class="num">' + (v.horas ? v.horas + 'h' : '<span class="badge warn">a informar</span>') + '</td>' +
-              '<td>' + badgeVoluntario(v) + '</td>' +
+              '<td>' + badgeVoluntario(v) + badgeValidaPresenca(v) + '</td>' +
               '<td><span class="badge ' + (v.tipo === 'apo' ? 'info' : 'brand') + '">' + v.tipo.toUpperCase() + '</span></td>' +
               '<td class="sub nowrap">' + DB.fmtData(v.registradoEm) + '</td>' +
               '<td class="nowrap" style="text-align:right">' +
+                (App.pode('presencas') ? botaoValidaPresenca(v) : '') +
                 (Number(v.horas || 0) && v.validada === false
                   ? '<button class="btn btn-sm btn-primary" data-valvol="' + v.id + '">Validar horas</button> ' : '') +
                 '<button class="btn btn-sm" data-edvol="' + v.id + '">Editar</button> ' +
@@ -94,6 +95,7 @@ Views.admin_ac = function () {
       UI.$$('[data-aba]', root).forEach(b => b.onclick = () => { App.aba = b.dataset.aba; App.render(); });
       if (UI.$('#novoVol')) UI.$('#novoVol').onclick = () => formVoluntario(null);
       if (UI.$('#novoAc')) UI.$('#novoAc').onclick = () => formRegistroAc(null);
+      ligarValidacaoPresenca(root);
       UI.$$('[data-edvol]', root).forEach(b => b.onclick = () => formVoluntario(DB.state().voluntarios.find(v => v.id === b.dataset.edvol)));
       UI.$$('[data-valvol]', root).forEach(b => b.onclick = () => {
         const v = DB.state().voluntarios.find(x => x.id === b.dataset.valvol);

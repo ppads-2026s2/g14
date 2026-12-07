@@ -249,7 +249,7 @@ const UI = (function () {
         (l.capacidade ? ' (' + l.capacidade + ' lugares)' : ' (digital)') + '</option>').join('');
   }
   function optEventos(sel) {
-    return DB.state().eventos.map(e => '<option value="' + e.id + '"' + (sel === e.id ? ' selected' : '') + '>' + esc(e.titulo) + '</option>').join('');
+    return DB.eventosPorData().map(e => '<option value="' + e.id + '"' + (sel === e.id ? ' selected' : '') + '>' + esc(e.titulo) + '</option>').join('');
   }
   function optAtividades(sel, filtro) {
     return DB.state().atividades.filter(a => !filtro || filtro(a))

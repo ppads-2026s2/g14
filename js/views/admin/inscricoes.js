@@ -102,8 +102,9 @@ Views.admin_inscricoes = function (params) {
             '<div class="sub">' + E(u ? (u.ra ? 'RA ' + u.ra : u.email) : '') + '</div></td>' +
             '<td>' + E(v.funcao) + (atv ? '<div class="sub">' + E(atv.titulo) + '</div>' : '') + '</td>' +
             '<td class="num">' + (Number(v.horas || 0) ? v.horas + 'h' : '<span class="badge warn">a informar</span>') + '</td>' +
-            '<td>' + badgeVoluntario(v) + '</td>' +
+            '<td>' + badgeVoluntario(v) + badgeValidaPresenca(v) + '</td>' +
             '<td class="nowrap" style="text-align:right">' +
+              (App.pode('presencas') ? botaoValidaPresenca(v) : '') +
               (Number(v.horas || 0) && v.validada === false
                 ? '<button class="btn btn-sm btn-primary" data-valvol="' + v.id + '">Validar horas</button> ' : '') +
               '<button class="btn btn-sm" data-edvol="' + v.id + '">Editar</button>' +
@@ -180,6 +181,7 @@ Views.admin_inscricoes = function (params) {
         const n = DB.validarTodasHorasVoluntario(a.eventoId, App.usuario.id);
         UI.toast(n + ' voluntário(s) com horas validadas.', 'ok'); App.render();
       };
+      ligarValidacaoPresenca(root);
       UI.$$('[data-edvol]', root).forEach(b => b.onclick = () =>
         formVoluntario(DB.state().voluntarios.find(v => v.id === b.dataset.edvol)));
       if (UI.$('#validarTodas', root)) UI.$('#validarTodas', root).onclick = async () => {

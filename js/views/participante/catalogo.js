@@ -27,7 +27,8 @@ Views.catalogo = function (params) {
       if (f.periodo === 'disponiveis') atvs = atvs.filter(a => DB.situacao(a) === 'aberta');
       atvs.sort((a, b) => a.inicio < b.inicio ? -1 : 1);
 
-      const proximos = s.eventos.filter(e => new Date(e.dataFim) >= DB.agora() && e.status !== 'cancelado');
+      // Em cartaz: o que acontece primeiro aparece primeiro.
+      const proximos = DB.eventosPorData(s.eventos.filter(e => new Date(e.dataFim) >= DB.agora() && e.status !== 'cancelado'), true);
 
       let h = '';
 

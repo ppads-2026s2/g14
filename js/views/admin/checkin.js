@@ -1,17 +1,20 @@
 /* ============================================================
    F09 — Estação de check-in e validação de presenças
    ============================================================ */
-/* ============================================================
-   F09 — Estação de check-in
-   ============================================================ */
 Views.admin_checkin = function () {
+  // Voluntário liberado pela equipe só enxerga as atividades dos eventos em que foi liberado.
+  const voluntario = !!App.usuario && App.usuario.perfil === 'aluno';
+  const doOperador = a => !voluntario || DB.podeValidarPresenca(App.usuario.id, a.id);
   return {
     titulo: 'Presenças e validação',
-    crumb: 'Professor · Durante o evento',
-    sub: null,
+    crumb: (voluntario ? 'Voluntário' : 'Professor') + ' · Durante o evento',
+    sub: voluntario ? 'Você valida presenças como voluntário, apenas nos eventos em que a organização liberou.' : null,
     html: function () {
       const s = DB.state();
-      const atvId = App.checkinAtv || s.atividades.find(a => DB.situacao(a) === 'aberta')?.id || s.atividades[0].id;
+      const lista = s.atividades.filter(doOperador);
+      if (!lista.length) return UI.vazio('📡', 'Nenhuma atividade para validar presença');
+      const atvId = (lista.some(a => a.id === App.checkinAtv) && App.checkinAtv) ||
+        lista.find(a => DB.situacao(a) === 'aberta')?.id || lista[0].id;
       const a = DB.atividade(atvId);
       const metodo = App.checkinMetodo || 'qr';
       const pres = DB.presencasDaAtividade(atvId).sort((x, y) => x.horario < y.horario ? 1 : -1);
@@ -22,7 +25,7 @@ Views.admin_checkin = function () {
       /* painel de leitura */
       h += '<div class="stack">';
       h += '<div class="card"><div class="card-head"><h2>Atividade</h2></div><div class="card-body">' +
-        '<div class="field"><label>Atividade</label><select id="ckAtv">' + UI.optAtividades(atvId) + '</select></div>' +
+        '<div class="field"><label>Atividade</label><select id="ckAtv">' + UI.optAtividades(atvId, doOperador) + '</select></div>' +
         '<dl class="kv"><dt>Quando</dt><dd>' + DB.fmtPeriodo(a.inicio, a.fim) + '</dd>' +
         '<dt>Local</dt><dd>' + E(UI.local(a)) + '</dd>' +
         '<dt>Confirmados</dt><dd>' + conf.length + '</dd>' +
@@ -67,7 +70,7 @@ Views.admin_checkin = function () {
         h += '<div class="field"><label>RA do participante</label><input type="text" id="ckId" placeholder="32210455" class="mono" autocomplete="off"></div>' +
           '<div class="txt-sub" style="margin-bottom:12px">Só quando não houver crachá.</div>';
       }
-      h += '<label class="check"><input type="checkbox" id="ckExcecao"><span>Registrar <b>fora do horário</b> (exceção)</span></label>';
+      if (!voluntario) h += '<label class="check"><input type="checkbox" id="ckExcecao"><span>Registrar <b>fora do horário</b> (exceção)</span></label>';
       h += '<button class="btn btn-primary btn-block" id="ckValidar">Validar e registrar presença</button>';
       h += '<div id="ckResultado" style="margin-top:14px"></div>';
       h += '</div></div>';
@@ -181,6 +184,7 @@ Views.admin_checkin = function () {
     },
     mount: function (root) {
       const sel = UI.$('#ckAtv', root);
+      if (!sel) return;
       if (sel) sel.onchange = () => { App.checkinAtv = sel.value; App.render(); };
       UI.$$('[data-met]', root).forEach(b => b.onclick = () => { App.checkinMetodo = b.dataset.met; App.render(); });
       const campo = UI.$('#ckId', root);

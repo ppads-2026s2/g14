@@ -62,7 +62,61 @@
     return v;
   }
   function removerVoluntario(id) {
-    state().voluntarios = state().voluntarios.filter(v => v.id !== id); save();
+    const v = state().voluntarios.find(x => x.id === id);
+    state().voluntarios = state().voluntarios.filter(x => x.id !== id);
+    // Quem deixa de ser voluntário do evento deixa também de validar presença nele.
+    if (v && !jaEhVoluntario(v.eventoId, v.usuarioId)) retirarValidador(v.eventoId, v.usuarioId);
+    save();
+  }
+
+  /* ---------- voluntário que valida presença ----------
+     A equipe libera (e retira) a validação de presença para um voluntário do evento.
+     Cada item: { eventoId, usuarioId, ativadoPor, ativadoEm }. */
+  const EQUIPE = ['professor', 'organizador'];
+  const validadores = () => state().validadoresPresenca || (state().validadoresPresenca = []);
+  const validaPresenca = (evId, uId) => validadores().some(x => x.eventoId === evId && x.usuarioId === uId);
+  const eventosQueValida = uId => validadores().filter(x => x.usuarioId === uId).map(x => x.eventoId);
+  function podeValidarPresenca(uId, atvId) {
+    const atv = atividade(atvId);
+    return !!atv && validaPresenca(atv.eventoId, uId);
+  }
+  function retirarValidador(evId, uId) {
+    state().validadoresPresenca = validadores().filter(x => !(x.eventoId === evId && x.usuarioId === uId));
+  }
+
+  /** Devolve o motivo da recusa, ou null quando a equipe pode mexer nessa liberação. */
+  function autorizarValidacaoPresenca(evId, uId, atorId) {
+    const ator = usuario(atorId);
+    if (!ator || !EQUIPE.includes(ator.perfil))
+      return 'Somente professor ou organizador pode liberar a validação de presença.';
+    if (!evento(evId)) return 'Evento não encontrado.';
+    const alvo = usuario(uId);
+    if (!alvo) return 'Voluntário não encontrado.';
+    if (alvo.perfil !== 'aluno') return alvo.nome + ' já valida presenças pelo próprio perfil.';
+    if (!jaEhVoluntario(evId, uId)) return 'Só um voluntário registrado neste evento pode validar presença.';
+    return null;
+  }
+
+  /** Liga (ativo = true) ou desliga a validação de presença do voluntário no evento. */
+  function definirValidacaoPresenca(evId, uId, ativo, atorId) {
+    const negado = autorizarValidacaoPresenca(evId, uId, atorId);
+    if (negado) return { ok: false, msg: negado };
+    const nome = usuario(uId).nome, ev = evento(evId);
+    if (!!ativo === validaPresenca(evId, uId)) return { ok: true, mudou: false, ativo: !!ativo };
+    if (ativo) validadores().push({ eventoId: evId, usuarioId: uId, ativadoPor: atorId, ativadoEm: iso(agora()) });
+    else retirarValidador(evId, uId);
+    save();
+    log('Validação de presença ' + (ativo ? 'liberada para ' : 'retirada de ') + nome + ' em "' + ev.titulo + '"', uId);
+    notificar(uId, ativo
+      ? { tipo: 'voluntariado', titulo: 'Você pode validar presenças',
+          texto: 'Como voluntário em "' + ev.titulo + '", você foi liberado para registrar e validar a presença dos participantes.',
+          rota: '#/admin/checkin' }
+      : { tipo: 'voluntariado', titulo: 'Validação de presença encerrada',
+          texto: 'Sua liberação para validar presenças em "' + ev.titulo + '" foi retirada.',
+          rota: '#/avisos' });
+    return { ok: true, mudou: true, ativo: !!ativo,
+      msg: ativo ? nome + ' agora pode validar presenças neste evento.'
+                 : nome + ' não valida mais presenças neste evento.' };
   }
 
   /** US22 — o professor confirma as horas, como faz com a presença. */
@@ -90,6 +144,8 @@
     voluntariadoHabilitado, voluntariosDoEvento, jaEhVoluntario, voluntarioDe,
     horasPendentes, voluntariosPendentesDoEvento,
     salvarVoluntariosEmLote, salvarVoluntario, removerVoluntario,
-    validarHorasVoluntario, validarTodasHorasVoluntario
+    validarHorasVoluntario, validarTodasHorasVoluntario,
+    validaPresenca, eventosQueValida, podeValidarPresenca,
+    autorizarValidacaoPresenca, definirValidacaoPresenca
   });
 })(DB);

@@ -291,6 +291,7 @@
       versao: 7, usuarios, locais, eventos, atividades,
       inscricoes, presencas, certificados, voluntarios, evidencias, avisos, registrosAcManuais,
       transmissoes: transmissoesIniciais(), recusasEad: [], tentativasEad: {},
+      validadoresPresenca: [],
       relogio: null,
       log: [{ id: uid('LG'), quando: '2026-08-24T09:00', usuarioId: 'U1', acao: 'Base de demonstração carregada' }],
       sessaoId: null

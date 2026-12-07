@@ -90,7 +90,17 @@
   const presencaDe = (atvId, uId) =>
     state().presencas.find(p => p.atividadeId === atvId && p.usuarioId === uId);
 
+  /** Eventos em ordem de data: mais recentes primeiro, ou (crescente = true) os mais próximos primeiro.
+      Devolve uma cópia; a ordem guardada no estado não muda. */
+  function eventosPorData(lista, crescente) {
+    const quando = e => { const t = new Date(e.dataInicio || e.dataFim || 0).getTime(); return Number.isNaN(t) ? 0 : t; };
+    const sentido = crescente ? 1 : -1;
+    return (lista || state().eventos).slice().sort((a, b) =>
+      (quando(a) - quando(b)) * sentido || String(a.titulo || '').localeCompare(String(b.titulo || '')));
+  }
+
   Object.assign(DB, {
+    eventosPorData,
     usuario, local, evento, atividade, certificado, atividadesDoEvento,
     inscricoesDaAtividade, inscricoesDoUsuario, inscricoesPorAtividadeDoUsuario, inscricoesVigentesDaAtividade, confirmadas, naFila,
     presencasDaAtividade, temPresenca, certificadosDoUsuario, certificadoDe,
